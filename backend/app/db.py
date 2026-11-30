@@ -93,7 +93,7 @@ CREATE TABLE IF NOT EXISTS testers (
 CREATE TABLE IF NOT EXISTS test_responses (
     participant  TEXT NOT NULL,      -- T01 ... (table testers); '' for the team outside the test
     test_group   TEXT NOT NULL,      -- A (facts behind the reply estimate shown) or B (level only); '' outside the test
-    answers      TEXT NOT NULL,      -- JSON: {"likert": {item: 1-5}, "problems": [...]}
+    answers      TEXT NOT NULL,      -- JSON: {"likert": {item: 1-5}, "choices": {...}, "email_comment": "..."}
     comment      TEXT,
     submitted_at TEXT NOT NULL
 );

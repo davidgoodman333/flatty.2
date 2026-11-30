@@ -212,9 +212,12 @@ export async function unsaveListing(id: string): Promise<void> {
 
 // User test --------------------------------------------------------------------------
 
-/** The questionnaire behind the "Feedback" button (src/Feedback.tsx, scored in backend/app/user_test.py). */
-export async function sendFeedback(likert: Record<string, number>, problems: string[], comment: string): Promise<void> {
-  await post("/tester/responses", { likert, problems, comment });
+/** The questionnaire behind the "Feedback" button (src/Feedback.tsx, checked and scored in backend/app/user_test.py).
+ * likert: statement -> 1-5; choices: e.g. email_send -> "maybe". */
+export type FeedbackAnswers = { likert: Record<string, number>; choices: Record<string, string>; emailComment: string; comment: string };
+
+export async function sendFeedback(answers: FeedbackAnswers): Promise<void> {
+  await post("/tester/responses", answers);
 }
 
 export const PAGE_SIZE = 30;

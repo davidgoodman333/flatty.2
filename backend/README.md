@@ -132,10 +132,10 @@ The tester types the entrance code into the password page instead of the passwor
 | A | "Reply likely/unlikely", the percentage and the facts behind it (as usual) | Mentions what affects the reply likelihood |
 | B | Only "Reply likely/unlikely" (also on "How it works") | Leaves the facts out (`main.py`, `/api/generate`) |
 
-The **Feedback** button (bottom right, `src/Feedback.tsx`) opens the questionnaire: SUS (10 items), TAM usefulness, ease of use and intention (H3), trust in the reply estimate and whether it was understood (H2), which pain points from Table 1 Flatty helped with, and a comment. Answers are stored under the participant number only; sending again replaces a tester's earlier answers.
+The **Feedback** button (bottom right, `src/Feedback.tsx`) opens the questionnaire, in plain language: SUS (10 statements), a shortened usefulness, ease of use and intention scale (5 statements, H3), trust in the reply estimate and whether it was understood (H2), the email Flatty wrote (would they use it, how much they would change, how accurate it was, anything wrong or made up; only for testers who let Flatty write one), and an open question on how they liked Flatty. Answers are stored under the participant number only; sending again replaces a tester's earlier answers.
 
 ```bash
-.venv/bin/python -m app.user_test summary               # SUS, TAM means and trust per group: the numbers for H2 and H3
+.venv/bin/python -m app.user_test summary               # SUS, scale means and trust per group (H2, H3), and the email answers
 .venv/bin/python -m app.user_test export results.csv    # every answer, for Appendix E
 ```
 

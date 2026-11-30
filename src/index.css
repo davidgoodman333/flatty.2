@@ -705,11 +705,14 @@ h1, h2, p { margin: 0; }
 .feedback-button:hover { transform: translate(1px, 1px); box-shadow: 2px 2px 0 #ffc857; }
 .feedback-button:focus-visible { outline: 2px solid #e55242; outline-offset: 3px; }
 /* A floated legend behaves like a normal heading instead of sitting in the fieldset's border. */
-.likert, .feedback-problems { min-width: 0; margin: 0; padding: 0; border: 0; }
+.likert { min-width: 0; margin: 0; padding: 0; border: 0; }
 .likert { padding: 12px 0 14px; }
 .likert + .likert { border-top: 1px solid #f0e6e3; }
-.likert legend, .feedback-problems legend { float: left; width: 100%; margin-bottom: 10px; padding: 0; font-size: 14px; line-height: 1.5; }
+.likert legend { float: left; width: 100%; margin-bottom: 10px; padding: 0; font-size: 14px; line-height: 1.5; }
 .likert-scale { clear: both; display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+/* Yes / Maybe / No and similar: the same buttons with words (columns set per question). */
+.choice-scale { clear: both; display: grid; gap: 6px; }
+.choice-scale .likert-option { padding: 0 6px; font-size: 13px; text-align: center; }
 .likert-option {
   position: relative; display: grid; height: 40px; place-items: center; border: 1px solid #d3c7c4;
   background: rgba(255, 255, 255, .48); font-size: 14px; font-weight: 700; cursor: pointer;
@@ -719,8 +722,6 @@ h1, h2, p { margin: 0; }
 .likert-option.chosen { border-color: #e55242; background: #e55242; color: #fff9f3; }
 .likert-option:has(input:focus-visible) { outline: 2px solid #4c2730; outline-offset: 2px; }
 .likert-ends { display: flex; justify-content: space-between; margin-top: 5px; color: #8b797c; font-size: 11px; }
-.feedback-check { clear: both; display: flex; align-items: flex-start; gap: 10px; padding: 7px 0; font-size: 14px; line-height: 1.4; cursor: pointer; }
-.feedback-check input { flex: none; width: 18px; height: 18px; margin: 1px 0 0; accent-color: #e55242; }
 .feedback-comment {
   width: 100%; padding: 10px 12px; border: 1px solid #d3c7c4; background: #fff; color: inherit; font: inherit; font-size: 15px; resize: vertical;
 }
