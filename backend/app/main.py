@@ -68,6 +68,9 @@ class Profile(BaseModel):
     hasSwissBank: str = ""
     hasResidencePermit: str = ""
     apartmentTypes: list[str] = []
+    # When the student needs the home (ISO dates, asked in the setup; until empty = open-ended).
+    neededFrom: str = ""
+    neededUntil: str = ""
 
 
 class Filters(BaseModel):

@@ -183,12 +183,12 @@ Training data, in order of trust:
 
 > ⚠️ The current model is a **bootstrap**. Its cross-validation (AUC 1.0) is measured on hand-written examples and is far too optimistic. Treat its scores as indicative until the expert-rated corpus from the interviews replaces the seed data. Flatty only warns and never hides a listing.
 
-**Quality score / reply likelihood.** No reply data exists yet, so a transparent prior encodes the pitch's assumptions:
-- private landlord, mentions students, shared flat, furnished or temporary: more replies;
-- cheap for the market: more competition;
+**Quality score / reply likelihood.** No reply data exists yet, so the team's assumptions (revised after the first interviews, 2026-11-25) set the weights:
+- private landlord, mentions students, temporary stay, free in the period the student needs (asked in the setup): more replies;
+- explicitly long-term (a phrase such as "unbefristet" or "mindestens 1 Jahr"; a listing that says nothing about the period doesn't count), cheap for the market: fewer replies;
 - listing in a language the student doesn't speak: fewer replies;
 - residence permit, Swiss phone number, Swiss bank account, guarantor, someone to attend viewings: more replies;
-- the landlord's own wishes, read by the local LLM (see "Landlord wishes" below): asks for a language the student doesn't speak (−2.0 if required, −1.2 if preferred, on top of the −0.7 for a text in that language), not looking for students (−1.8 / −1.08), the student speaks the language asked for (+0.5 / +0.3). Swiss German counts as German.
+- the landlord's own wishes, read by the local LLM (see "Landlord wishes" below): asks for a language the student doesn't speak (−1.5, on top of the −0.7 for a text in that language), not looking for students (−1.0), the student speaks the language asked for (+0.5). Preferred and required wishes count the same. Swiss German counts as German.
 
 The weights are in [rules.toml](rules.toml) (`[reply.factors]`). Once `data/labels/reply_labels.csv` has 30 or more rows covering both outcomes, `train.py` fits a logistic regression that replaces the prior.
 

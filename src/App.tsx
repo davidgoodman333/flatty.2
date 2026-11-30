@@ -158,7 +158,7 @@ export default function App() {
       case 2: return unanswered([[destination, "where you study"], [areas.length || filters.areaLat !== null ? "yes" : "", "a preferred area (or choose one on the map)"]]);
       case 4: return unanswered([[fullName.trim(), "your name"], [country, "where you are from"], [hasGuarantor, "the guarantor question"], [hasViewingPerson, "the viewings question"]]);
       case 5: return unanswered([[hasSwissNumber, "Swiss phone number"], [hasSwissBank, "Swiss bank account"], [hasResidencePermit, "residence permit"]]);
-      case 6: return apartmentTypes.length ? [] : ["an apartment type"];
+      case 6: return unanswered([[apartmentTypes.length ? "yes" : "", "an apartment type"], [filters.availableBy ?? "", "when you need it (from)"]]);
       default: return [];
     }
   };
@@ -167,6 +167,8 @@ export default function App() {
   const profile: Profile = {
     name: fullName.trim(), languages, budget, areas, destination, priorities, country, hasGuarantor, hasViewingPerson,
     hasSwissNumber, hasSwissBank, hasResidencePermit, apartmentTypes,
+    // The dates live in the filters (setup and Filters edit the same values); scoring reads them here.
+    neededFrom: filters.availableBy ?? "", neededUntil: filters.neededUntil ?? "",
   };
 
   type YesNo = "yes" | "no" | "";
@@ -878,7 +880,7 @@ export default function App() {
           {step === 6 && (
             <section className="step-content">
               <h1>What are you looking for?</h1>
-              <p>Choose your preferred apartment type.</p>
+              <p>Choose your preferred apartment type and when you need it.</p>
               <div className="apartment-types">
                 {APARTMENT_TYPES.map(([type, note]) => (
                   <button
@@ -892,6 +894,33 @@ export default function App() {
                     <span className="pixel-check">{apartmentTypes.includes(type) && <Icon name="check" size={13} />}</span>
                   </button>
                 ))}
+              </div>
+              <div className="question setup-dates">
+                <label>When do you need it?</label>
+                <div className="date-range">
+                  <label className="filter-field">
+                    <span>From</span>
+                    <input
+                      onChange={(event) => {
+                        const from = event.target.value || null;
+                        updateFilters({ availableBy: from, neededUntil: from && filters.neededUntil && filters.neededUntil < from ? null : filters.neededUntil });
+                      }}
+                      type="date" value={filters.availableBy ?? ""}
+                    />
+                  </label>
+                  <label className="filter-field">
+                    <span>Until (optional)</span>
+                    <input
+                      min={filters.availableBy ?? undefined}
+                      onChange={(event) => {
+                        const until = event.target.value || null;
+                        updateFilters({ neededUntil: until && filters.availableBy && until < filters.availableBy ? filters.availableBy : until });
+                      }}
+                      type="date" value={filters.neededUntil ?? ""}
+                    />
+                  </label>
+                </div>
+                <span className="input-note">Leave “Until” empty for an open-ended stay. You can change the dates later under Filters.</span>
               </div>
             </section>
           )}

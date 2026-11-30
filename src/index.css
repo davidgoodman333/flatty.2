@@ -167,6 +167,7 @@ h1, h2, p { margin: 0; }
 .type-card.active .pixel-check { border-color: #ffc857; background: #ffc857; color: #4c2730; }
 .onboarding-actions { display: flex; align-items: center; justify-content: space-between; padding-top: 24px; border-top: 1px solid #d8ddd5; }
 .onboarding-actions .primary-button:disabled { opacity: .45; cursor: not-allowed; transform: none; box-shadow: 4px 4px 0 #ffc857; }
+.setup-dates { margin-top: 28px; }
 .step-missing { margin-top: 12px; color: #8a6500; font-size: 13px; text-align: right; }
 .setup-privacy { margin-top: 17px; color: #9a898b; font-size: 11px; line-height: 1.5; text-align: center; }
 .setup-privacy span { margin-right: 7px; color: #b36c67; font-family: "Space Mono"; font-size: 10px; font-weight: 700; letter-spacing: .08em; }

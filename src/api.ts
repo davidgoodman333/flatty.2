@@ -98,6 +98,9 @@ export type Profile = {
   hasSwissBank: string;
   hasResidencePermit: string;
   apartmentTypes: string[];
+  /** When the home is needed (ISO dates; the same as the date filter). Until empty = open-ended. */
+  neededFrom?: string;
+  neededUntil?: string;
 };
 
 export type MatchResult = {
