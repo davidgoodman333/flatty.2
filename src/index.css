@@ -696,3 +696,42 @@ h1, h2, p { margin: 0; }
   .drawer-input button { min-width: 44px; min-height: 44px; }
   .text-input input { align-self: stretch; min-height: 44px; }
 }
+
+/* User test: the "Feedback" button in the bottom-right corner and its questionnaire (src/Feedback.tsx). */
+.feedback-button {
+  position: fixed; z-index: 40; right: 20px; bottom: 20px; padding: 10px 16px; border: 0;
+  background: #4c2730; color: #fff9f3; box-shadow: 3px 3px 0 #ffc857; font-size: 14px; font-weight: 700;
+}
+.feedback-button:hover { transform: translate(1px, 1px); box-shadow: 2px 2px 0 #ffc857; }
+.feedback-button:focus-visible { outline: 2px solid #e55242; outline-offset: 3px; }
+/* A floated legend behaves like a normal heading instead of sitting in the fieldset's border. */
+.likert, .feedback-problems { min-width: 0; margin: 0; padding: 0; border: 0; }
+.likert { padding: 12px 0 14px; }
+.likert + .likert { border-top: 1px solid #f0e6e3; }
+.likert legend, .feedback-problems legend { float: left; width: 100%; margin-bottom: 10px; padding: 0; font-size: 14px; line-height: 1.5; }
+.likert-scale { clear: both; display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.likert-option {
+  position: relative; display: grid; height: 40px; place-items: center; border: 1px solid #d3c7c4;
+  background: rgba(255, 255, 255, .48); font-size: 14px; font-weight: 700; cursor: pointer;
+}
+.likert-option input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.likert-option:hover { border-color: #e55242; }
+.likert-option.chosen { border-color: #e55242; background: #e55242; color: #fff9f3; }
+.likert-option:has(input:focus-visible) { outline: 2px solid #4c2730; outline-offset: 2px; }
+.likert-ends { display: flex; justify-content: space-between; margin-top: 5px; color: #8b797c; font-size: 11px; }
+.feedback-check { clear: both; display: flex; align-items: flex-start; gap: 10px; padding: 7px 0; font-size: 14px; line-height: 1.4; cursor: pointer; }
+.feedback-check input { flex: none; width: 18px; height: 18px; margin: 1px 0 0; accent-color: #e55242; }
+.feedback-comment {
+  width: 100%; padding: 10px 12px; border: 1px solid #d3c7c4; background: #fff; color: inherit; font: inherit; font-size: 15px; resize: vertical;
+}
+.feedback-comment:focus { outline: 2px solid #e55242; outline-offset: 1px; }
+.feedback-error { margin-top: 14px; padding: 10px 12px; background: #fff0b5; color: #6e5100; font-size: 14px; }
+.feedback-thanks { padding-top: 18px; font-size: 15px; line-height: 1.6; }
+/* Group B sees only the reply level, so the panel with the facts is gone. */
+.result-layout.level-only { grid-template-columns: 1fr; }
+@media (max-width: 760px) {
+  .feedback-button { right: 16px; bottom: max(16px, env(safe-area-inset-bottom)); }
+  .toast { bottom: 72px; max-width: calc(100% - 32px); } /* above the Feedback button */
+  .feedback-drawer .drawer-status { display: block; font-size: 12px; } /* says why "Send" is still greyed out */
+}
+@media (pointer: coarse) { .likert-option { height: 44px; } }

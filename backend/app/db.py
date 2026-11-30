@@ -5,6 +5,9 @@ images are never saved (data minimisation under the Swiss revDSG).
 
 Accounts: e-mail address, password hash, the search profile and the saved homes of people who
 chose to create an account. Deleting the account erases all of it (delete_user).
+
+User test: a participant number per entered entrance code, and the questionnaire answers stored
+under that number only, never with a name or e-mail address (app/user_test.py).
 """
 
 import json
@@ -81,6 +84,18 @@ CREATE TABLE IF NOT EXISTS saved_listings (
     saved_at   TEXT NOT NULL,
     snapshot   TEXT,                 -- the card (JSON), only for pasted listings that aren't in `listings`
     PRIMARY KEY (user_id, listing_id)
+);
+CREATE TABLE IF NOT EXISTS testers (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,  -- participant T01, T02, ...: one per entered entrance code
+    test_group TEXT NOT NULL,        -- A or B, from the entrance code
+    entered_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS test_responses (
+    participant  TEXT NOT NULL,      -- T01 ... (table testers); '' for the team outside the test
+    test_group   TEXT NOT NULL,      -- A (facts behind the reply estimate shown) or B (level only); '' outside the test
+    answers      TEXT NOT NULL,      -- JSON: {"likert": {item: 1-5}, "problems": [...]}
+    comment      TEXT,
+    submitted_at TEXT NOT NULL
 );
 """
 
@@ -347,3 +362,28 @@ def save_listing(conn: sqlite3.Connection, user_id: int, listing_id: str, snapsh
 
 def unsave_listing(conn: sqlite3.Connection, user_id: int, listing_id: str) -> None:
     conn.execute("DELETE FROM saved_listings WHERE user_id=? AND listing_id=?", (user_id, listing_id))
+
+
+def new_tester(conn: sqlite3.Connection, group: str) -> str:
+    """The next participant number ("T07") for someone who just entered an entrance code."""
+    cursor = conn.execute("INSERT INTO testers (test_group, entered_at) VALUES (?, ?)", (group, now_iso()))
+    return f"T{cursor.lastrowid:02d}"
+
+
+def testers(conn: sqlite3.Connection) -> list[dict]:
+    return [{**dict(row), "id": f"T{row['id']:02d}"} for row in conn.execute("SELECT * FROM testers ORDER BY id")]
+
+
+def save_test_response(conn: sqlite3.Connection, participant: str, group: str, answers: dict, comment: str) -> None:
+    """A tester who sends the questionnaire again replaces their earlier answers."""
+    if participant:
+        conn.execute("DELETE FROM test_responses WHERE participant=?", (participant,))
+    conn.execute(
+        "INSERT INTO test_responses (participant, test_group, answers, comment, submitted_at) VALUES (?, ?, ?, ?, ?)",
+        (participant, group, json.dumps(answers), comment, now_iso()),
+    )
+
+
+def test_responses(conn: sqlite3.Connection) -> list[dict]:
+    rows = conn.execute("SELECT * FROM test_responses ORDER BY participant = '', participant, submitted_at")
+    return [{**dict(row), "answers": json.loads(row["answers"])} for row in rows]

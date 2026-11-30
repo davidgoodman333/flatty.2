@@ -368,11 +368,13 @@ def template_summary(listing: dict) -> str:
     facts = (listing.get("notes") or []) + (listing.get("reasons") or [])
     reasons = "; ".join(f"{r['title'].lower()} ({r['detail']})" for r in facts[:4])
     flags = listing.get("riskFlags") or []
-    risk = f" Warning signs: {'; '.join(flags).lower()}." if flags else " No warning signs were found in the text."
-    return (
-        f"{listing.get('title')} in {listing.get('area')}. {listing.get('meta')} for {listing.get('rent')} per month. "
-        f"{reasons.capitalize()}.{risk} A reply from the landlord is {(listing.get('replyLabel') or 'not rated').lower()}; risk {listing.get('risk')} %."
-    )
+    risk = f"Warning signs: {'; '.join(flags).lower()}." if flags else "No warning signs were found in the text."
+    return " ".join(part for part in [
+        f"{listing.get('title')} in {listing.get('area')}. {listing.get('meta')} for {listing.get('rent')} per month.",
+        f"{reasons.capitalize()}." if reasons else "",
+        risk,
+        f"A reply from the landlord is {(listing.get('replyLabel') or 'not rated').lower()}; risk {listing.get('risk')} %.",
+    ] if part)
 
 
 def generate(kind: str, listing: dict, profile: dict, language: str | None = None) -> dict:
@@ -424,8 +426,10 @@ def generate(kind: str, listing: dict, profile: dict, language: str | None = Non
         user = (
             f"{_listing_facts(listing)}\nWill the landlord reply: {listing.get('replyLabel')}\n"
             f"Scam risk: {listing.get('risk')} %\n"
-            f"What affects the reply likelihood: {[r['title'] + ' - ' + r['detail'] for r in listing.get('reasons') or []]}\n"
-            f"Compared with the student's preferences: {[r['title'] + ' - ' + r['detail'] for r in listing.get('notes') or []]}\n"
+            # No facts (or the user test's group B, which sees only the level): no line, so nothing is hinted at.
+            + (f"What affects the reply likelihood: {[r['title'] + ' - ' + r['detail'] for r in listing['reasons']]}\n"
+               if listing.get("reasons") else "")
+            + f"Compared with the student's preferences: {[r['title'] + ' - ' + r['detail'] for r in listing.get('notes') or []]}\n"
             f"Warning signs: {listing.get('riskFlags') or 'none'}"
         )
     try:

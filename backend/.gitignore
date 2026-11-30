@@ -1,5 +1,7 @@
 .venv/
 site_password.txt
+tester_codes.txt
 __pycache__/
 data/flatty.db*
 models/*.joblib
+experiments/data/

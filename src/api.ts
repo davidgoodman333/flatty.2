@@ -157,9 +157,14 @@ const post = <T,>(path: string, body: unknown) => request<T>("POST", path, body)
 // Accounts -----------------------------------------------------------------------------
 
 export type Account = { email: string; profile: Profile | null; filters: Filters | null; sort: SortKey | null };
+/** User test (backend/app/tester_codes.py): the participant number (given on entry) and the group from the entrance code.
+ * A sees the facts behind the reply estimate, B only the level. */
+export type Tester = { id: string; group: "A" | "B" };
 /** `private`: a private test, where everything needs a log-in. `siteGate`: the site is behind the developer
- * password. `available`: the back-end is running. */
-export type Session = { user: Account | null; private: boolean; inviteRequired: boolean; siteGate?: boolean; available: boolean };
+ * password. `tester`: someone in the user test. `available`: the back-end is running. */
+export type Session = {
+  user: Account | null; private: boolean; inviteRequired: boolean; siteGate?: boolean; tester?: Tester | null; available: boolean;
+};
 export type SavedItem = { listing: Apartment; savedAt: string; available: boolean | null };
 
 type SessionResponse = Omit<Session, "available">;
@@ -203,6 +208,13 @@ export async function saveListing(listing: Apartment): Promise<void> {
 
 export async function unsaveListing(id: string): Promise<void> {
   await request("DELETE", `/saved?id=${encodeURIComponent(id)}`);
+}
+
+// User test --------------------------------------------------------------------------
+
+/** The questionnaire behind the "Feedback" button (src/Feedback.tsx, scored in backend/app/user_test.py). */
+export async function sendFeedback(likert: Record<string, number>, problems: string[], comment: string): Promise<void> {
+  await post("/tester/responses", { likert, problems, comment });
 }
 
 export const PAGE_SIZE = 30;

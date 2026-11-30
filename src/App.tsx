@@ -6,6 +6,7 @@ import {
   type Session, type SortKey, type SourceInfo,
 } from "./api";
 import AuthBox, { type AuthMode } from "./AuthBox";
+import Feedback from "./Feedback";
 import HowItWorks from "./HowItWorks";
 import Icon from "./Icon";
 import { APARTMENT_TYPES, AREAS, BUDGET_MAX, BUDGET_MIN, CAMPUSES, CAMPUS_GROUPS, COUNTRIES, findCampus, MAIN_LANGUAGES, OTHER_LANGUAGES, PRIORITIES } from "./options";
@@ -81,6 +82,10 @@ export default function App() {
   // Who is logged in. null until the back-end has answered (or turned out not to be running).
   const [session, setSession] = useState<Session | null>(null);
   const account = session?.user ?? null;
+  // User test (backend/app/tester_codes.py): no account, and group B sees only the reply level.
+  const tester = session?.tester ?? null;
+  const levelOnly = tester?.group === "B";
+  const [showFeedback, setShowFeedback] = useState(false);
   // The log-in box: inside the welcome page, a dialog on every other screen.
   const [authBox, setAuthBox] = useState<{ mode: AuthMode; reason?: string } | null>(null);
   // True once the setup is finished (now, or earlier and remembered by the account).
@@ -266,6 +271,13 @@ export default function App() {
 
   const isSaved = (apartment: Apartment) => saved.some((item) => item.listing.id === apartment.id);
   const toggleSave = (apartment: Apartment) => {
+    if (tester) {
+      if (!isSaved(apartment)) setJustSaved(apartment.id);
+      setSaved((current) => current.some((item) => item.listing.id === apartment.id)
+        ? current.filter((item) => item.listing.id !== apartment.id)
+        : [{ listing: apartment, savedAt: new Date().toISOString(), available: null }, ...current]);
+      return;
+    }
     if (!account) {
       pendingSave.current = apartment;
       setAuthBox({ mode: "login", reason: "Log in to save this home." });
@@ -321,7 +333,7 @@ export default function App() {
 
   // "Start a new search" / "Continue your search", also used by the How-it-works page.
   const startSearch = () => {
-    if (session?.private && !account) {
+    if (session?.private && !account && !tester) {
       setScreen("welcome");
       setAuthBox({ mode: "register" });
     } else if (onboarded) {
@@ -656,11 +668,11 @@ export default function App() {
               {(screen === "browse" || screen === "result") && (
                 <button className="topbar-link menu-about" onClick={openAbout} type="button">How it works</button>
               )}
-              {screen !== "about" && (account
+              {screen !== "about" && !tester && (account
                 ? <button className="topbar-link" onClick={signOut} type="button">Log out</button>
                 : <button className="topbar-link" onClick={() => setAuthBox({ mode: "login" })} type="button">Log in</button>)}
-              {/* Online test: forget the developer password on this device. */}
-              {session.siteGate && <a className="topbar-link" href="/__gate/logout">Lock site</a>}
+              {/* Online test: forget the developer password (or the tester code) on this device. */}
+              {session.siteGate && <a className="topbar-link" href="/__gate/logout">{tester ? "End test session" : "Lock site"}</a>}
             </div>
           </nav>
           {menuOpen && <button aria-label="Close menu" className="menu-backdrop" onClick={closeMenu} tabIndex={-1} type="button" />}
@@ -687,15 +699,16 @@ export default function App() {
                   <button className="welcome-primary" onClick={startSearch} type="button">
                     {onboarded ? "Continue your search" : "Start a new search"} <Icon name="arrow" size={19} />
                   </button>
-                  {account
+                  {!tester && (account
                     ? <button className="login-trigger" onClick={signOut} type="button">Log out</button>
-                    : <button className="login-trigger" onClick={() => setAuthBox({ mode: "login" })} type="button">Log in</button>}
+                    : <button className="login-trigger" onClick={() => setAuthBox({ mode: "login" })} type="button">Log in</button>)}
                   <button className="info-trigger" onClick={openAbout} type="button">
                     How it works
                   </button>
                 </div>
                 {account && <p className="welcome-account">Signed in as {account.email}</p>}
-                {session.private && !account && <p className="welcome-account">Private test · you need an invitation to use Flatty</p>}
+                {tester && <p className="welcome-account">User test · session {tester.id}. Thank you for taking part!</p>}
+                {session.private && !account && !tester && <p className="welcome-account">Private test · you need an invitation to use Flatty</p>}
               </>
             ) : (
               <AuthBox initialMode={authBox.mode} key={authBox.mode} onCancel={closeAuthBox} onDone={onLoggedIn} reason={authBox.reason} session={session} />
@@ -705,7 +718,9 @@ export default function App() {
       )}
 
       {screen === "about" && (
-        <HowItWorks ctaLabel={onboarded && !(session.private && !account) ? "Back to your search" : "Start matching"} onStart={leaveAbout} />
+        <HowItWorks
+          ctaLabel={onboarded && !(session.private && !account && !tester) ? "Back to your search" : "Start matching"} levelOnly={levelOnly} onStart={leaveAbout}
+        />
       )}
 
       {screen === "onboarding" && (
@@ -959,7 +974,7 @@ export default function App() {
 
           {activeTab === "saved" ? (
             <section className="listings saved-list">
-              {!account ? (
+              {!account && !tester ? (
                 <div className="link-panel">
                   <span className="big-link-icon"><Icon name="heart" size={26} /></span>
                   <h2>Keep the homes you like</h2>
@@ -1338,14 +1353,20 @@ export default function App() {
             </section>
           )}
 
-          <section className="result-layout">
+          <section className={levelOnly ? "result-layout level-only" : "result-layout"}>
             <div className={`score-panel reply-${selectedApartment.replyLevel}`}>
               <span className="step-code">WILL THE LANDLORD REPLY?</span>
               <h1>{selectedApartment.replyLabel}.</h1>
-              <div className="score-box"><strong>{Math.round(selectedApartment.replyScore * 100)}</strong><span>%</span></div>
-              <p>Flatty’s estimate of the chance that this landlord replies to you. From 50% it counts as likely.</p>
+              {levelOnly ? (
+                <p>Flatty’s estimate of whether this landlord replies to you.</p>
+              ) : (
+                <>
+                  <div className="score-box"><strong>{Math.round(selectedApartment.replyScore * 100)}</strong><span>%</span></div>
+                  <p>Flatty’s estimate of the chance that this landlord replies to you. From 50% it counts as likely.</p>
+                </>
+              )}
             </div>
-            <div className="fit-panel">
+            {!levelOnly && <div className="fit-panel">
               <h2>What affects your reply chance</h2>
               {selectedApartment.reasons.length > 0 ? (
                 <>
@@ -1364,7 +1385,7 @@ export default function App() {
                 <p className="fit-empty">Nothing in this listing or your profile raises or lowers your reply chance.</p>
               )}
               <p className="fit-empty">{WEIGHTS_NOTE}</p>
-            </div>
+            </div>}
           </section>
 
           <section className={`risk-panel ${riskLevel(selectedApartment.risk).tone}`}>
@@ -1460,7 +1481,9 @@ export default function App() {
           onApply={applyPreferences}
           onClose={() => setShowPreferences(false)}
           onRestartSetup={() => { setShowPreferences(false); setStep(1); setScreen("onboarding"); }}
-          account={account ? (
+          account={tester ? (
+            <p className="drawer-hint">User test · session {tester.id}. Nothing is saved to an account, and your hearts are kept only in this tab.</p>
+          ) : account ? (
             <>
               <p className="drawer-hint">Signed in as <strong>{account.email}</strong>. Flatty remembers this profile and your saved homes.</p>
               <div className="drawer-account">
@@ -1487,6 +1510,10 @@ export default function App() {
           </div>
         </div>
       )}
+      {screen !== "welcome" && !showPreferences && !authBox && !showFeedback && (
+        <button aria-haspopup="dialog" className="feedback-button" onClick={() => setShowFeedback(true)} type="button">Feedback</button>
+      )}
+      {showFeedback && <Feedback onClose={() => setShowFeedback(false)} tester={tester} />}
       {notice && !showPreferences && !authBox && <div className="toast" role="status">{notice}</div>}
     </div>
   );

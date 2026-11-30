@@ -9,12 +9,12 @@ from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
 from html.parser import HTMLParser
 
-from fastapi import Depends, FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import accounts, db, llm, llm_worker, refresher, site_gate, wishes
+from . import accounts, db, llm, llm_worker, refresher, site_gate, user_test, wishes
 from .config import RECHECK_MINUTES, STATIC_DIR
 from .matching import card, search
 from .ml.features import market_stats
@@ -47,6 +47,7 @@ app.add_middleware(
 if site_gate.ENABLED:
     app.add_middleware(site_gate.SiteGate)
 app.include_router(accounts.router)
+app.include_router(user_test.router)  # the user test's questionnaire (app/user_test.py)
 # During a private test (see config.PRIVATE) these endpoints need a log-in.
 GUARDED = [Depends(accounts.guard)]
 SORT_PATTERN = "^(reply|price_asc|price_desc|newest|risk|commute|size)$"
@@ -303,7 +304,11 @@ def check_link(request: CheckRequest):
 
 
 @app.post("/api/generate", dependencies=GUARDED)
-def generate(request: GenerateRequest):
+def generate(request: GenerateRequest, http: Request):
+    tester = site_gate.current_tester(http)
+    if tester and tester["group"] == "B":
+        # User test, group B sees only the reply level: the summary mustn't reveal the facts behind it.
+        request.listing = {**request.listing, "reasons": []}
     listing_id = request.listing.get("id")
     if listing_id:
         with db.connect() as conn:
