@@ -377,6 +377,60 @@ def template_summary(listing: dict) -> str:
     ] if part)
 
 
+def translate_email(text: str, source: str, target: str, listing: dict | None = None) -> dict | None:
+    """Translates an e-mail the student has edited into the other e-mail language, keeping their
+    changes. None if the local model isn't running (a template can't translate free text)."""
+    if source not in EMAIL_LANGUAGES or target not in EMAIL_LANGUAGES or source == target or not available():
+        return None
+    listing = listing or {}
+    titles = ""
+    if listing.get("title"):
+        titles = (
+            f"If the e-mail names the listing, call it '{_email_title(listing, target)}' in the {target} version "
+            f"(it is '{_email_title(listing, source)}' in the {source} version). "
+        )
+    system = (
+        f"You translate a rental application e-mail from {source} into {target}. The student wrote or edited it "
+        "themselves, so keep exactly what it says: translate every sentence, add nothing, leave nothing out, and keep "
+        "names, numbers, dates, the paragraphs, the greeting and the closing in the same places. "
+        + titles
+        + ("Write Swiss Standard German: 'ss', never 'ß'; address the landlord formally with 'Sie'. " if target == "German" else "")
+        + "Output only the translated e-mail as plain text, with no comments, no subject line and no quotes around it."
+    )
+    try:
+        translated = _chat(system, text)
+    except (httpx.HTTPError, KeyError, ValueError):
+        return None
+    if target == "German":
+        translated = translated.replace("ß", "ss")
+    if not translated:
+        return None
+    return {"text": _keep_fixed_sentences(text, translated, source, target), "engine": OLLAMA_MODEL, "language": target}
+
+
+VIEWING_WORD = {"English": "viewing", "German": "Besichtigung"}
+
+
+def _keep_fixed_sentences(original: str, translated: str, source: str, target: str) -> str:
+    """Where the student left Flatty's greeting, viewing sentence or closing unchanged, use the fixed
+    wording in the translation too (the small model sometimes garbles the German viewing sentence)."""
+    original_lines = [line.strip() for line in original.splitlines()]
+    lines = translated.splitlines()
+    if original_lines and original_lines[0] == GREETING[source] and lines:
+        lines[0] = GREETING[target]
+    if VIEWING[source] in original_lines:
+        matches = [i for i, line in enumerate(lines) if VIEWING_WORD[target].lower() in line.lower()]
+        # Only a line that is just this one sentence, so nothing else the student wrote is lost.
+        if len(matches) == 1 and not re.search(r"[.!?]\s+\S", lines[matches[0]].strip()):
+            lines[matches[0]] = VIEWING[target]
+    if CLOSING[source] in original_lines:
+        for i in range(len(lines) - 1, max(len(lines) - 6, -1), -1):
+            if CLOSING_LINE.match(lines[i]):
+                lines[i] = CLOSING[target]
+                break
+    return "\n".join(lines)
+
+
 def generate(kind: str, listing: dict, profile: dict, language: str | None = None) -> dict:
     """E-mails come in English or German (`language`; default: the listing's language if it is
     German, otherwise English). The reply says which language was written."""

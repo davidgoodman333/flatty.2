@@ -270,6 +270,13 @@ export async function generateText(kind: "email" | "summary", listing: Apartment
   return post<{ text: string; engine: string }>("/generate", { kind, listing, profile, language });
 }
 
+/** The student's edited e-mail in the other language. Throws an ApiError (`ai_offline`) if the local AI isn't running. */
+export async function translateEmail(text: string, source: EmailLanguage, target: EmailLanguage, listing: Apartment) {
+  return post<{ text: string; engine: string; language: EmailLanguage }>("/translate-email", {
+    text, source, target, listing: { title: listing.title, originalTitle: listing.originalTitle },
+  });
+}
+
 export async function translateTitle(title: string): Promise<{ title: string; originalTitle: string; engine: string }> {
   try {
     return await post<{ title: string; originalTitle: string; engine: string }>("/translate-title", { title });

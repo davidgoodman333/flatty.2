@@ -118,6 +118,13 @@ class TranslateTitleRequest(BaseModel):
     title: str
 
 
+class TranslateEmailRequest(BaseModel):
+    text: str = Field(min_length=1, max_length=4000)
+    source: str = Field(pattern="^(English|German)$")
+    target: str = Field(pattern="^(English|German)$")
+    listing: dict | None = None  # its title is used in the translated e-mail
+
+
 class PreferencesRequest(BaseModel):
     profile: Profile
     filters: Filters = Filters()
@@ -329,6 +336,21 @@ def translate_title(request: TranslateTitleRequest):
         "originalTitle": original,
         "engine": llm.OLLAMA_MODEL if llm.available() else "template",
     }
+
+
+@app.post("/api/translate-email", dependencies=GUARDED)
+def translate_email(request: TranslateEmailRequest):
+    """The student's edited e-mail in the other language, so both versions say the same again."""
+    if request.source == request.target:
+        raise HTTPException(status_code=422, detail={"code": "same_language", "message": "Choose two different languages."})
+    with llm.for_a_person():
+        result = llm.translate_email(request.text, request.source, request.target, request.listing)
+    if result is None:
+        raise HTTPException(status_code=503, detail={
+            "code": "ai_offline",
+            "message": "Flatty's local AI isn't running, so it can't translate your changes. Edit the other version by hand.",
+        })
+    return result
 
 
 @app.post("/api/scrape", status_code=202, dependencies=GUARDED)
