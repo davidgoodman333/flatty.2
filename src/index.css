@@ -482,7 +482,8 @@ a.apply-button { text-decoration: none; }
 .email-send small { color: #806f72; font-size: 13px; }
 .send-button { padding: 13px 18px; border: 0; background: #4c2730; color: #fff9f3; font: 700 15px "Manrope", sans-serif; box-shadow: 4px 4px 0 #e55242; cursor: pointer; }
 .send-button:hover { box-shadow: 4px 4px 0 #ffc857; }
-.send-button:disabled { opacity: .45; cursor: wait; }
+.send-button:disabled, .send-button[aria-disabled="true"] { opacity: .45; cursor: wait; }
+a.send-button { display: inline-block; text-decoration: none; }
 @media (max-width: 640px) { .notes-grid { grid-template-columns: 1fr; } }
 .fit-list { margin-top: 22px; }
 .fit-list > div { display: grid; grid-template-columns: 30px 1fr; gap: 12px; align-items: center; padding: 13px 0; border-top: 1px solid #dde1db; }

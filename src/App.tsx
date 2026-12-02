@@ -86,6 +86,25 @@ const validPhone = (phone: string) => /^[+()\d\s/.-]{6,25}$/.test(phone) && (pho
 const validAge = (age: string) => /^\d{2}$/.test(age) && Number(age) >= 16 && Number(age) <= 99;
 const validEmail = (email: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) && email.length <= 120;
 
+// Copies text at once, inside the click (the older copy command, which every browser still supports).
+// The newer clipboard API finishes later, and fails if a new tab has taken the focus by then.
+const copyNow = (text: string) => {
+  const scratch = document.createElement("textarea");
+  scratch.value = text;
+  scratch.setAttribute("readonly", "");
+  scratch.style.cssText = "position:fixed;top:0;left:0;opacity:0;pointer-events:none";
+  document.body.appendChild(scratch);
+  scratch.select();
+  let copied = false;
+  try {
+    copied = document.execCommand("copy");
+  } catch {
+    copied = false;
+  }
+  scratch.remove();
+  return copied;
+};
+
 // Map marker colour per reply level, the same colours as the "Reply …" badges in the list.
 const replyColor = (apartment: Apartment) => (apartment.replyLevel === "likely" ? "#e55242" : "#4c2730");
 // From this width the search shows the results and the map side by side (see .browse-split in index.css).
@@ -805,13 +824,17 @@ export default function App() {
     }
   };
 
-  // Copies the e-mail and opens the original listing, where the student pastes it into the message field.
-  // The new tab opens in the same click (no waiting first), so the browser doesn't block it.
-  const copyAndGoToListing = () => {
-    if (!emailDraft) return;
-    const copying = navigator.clipboard.writeText(emailDraft.text);
-    window.open(selectedApartment.url, "_blank", "noopener,noreferrer");
-    copying.then(() => setEmailCopied(true), () => setEmailNotice("Copying didn't work. Select the text, copy it by hand and paste it on the listing page."));
+  // Copies the e-mail when the student clicks the link to the original listing, where they paste it into
+  // the message field. The link itself opens the new tab (a plain link with target="_blank"): browsers never
+  // block that, while window.open after copying was blocked in some browsers. Nothing here stops the link.
+  // The copy has to finish within the click: once the new tab has the focus, the browser refuses to copy.
+  const copyForListing = (event: React.MouseEvent<HTMLAnchorElement>) => {
+    if (!emailDraft || translating) {
+      event.preventDefault();
+      return;
+    }
+    if (copyNow(emailDraft.text)) setEmailCopied(true);
+    else setEmailNotice("Copying didn't work. Select the text, copy it by hand and paste it on the listing page.");
   };
 
   const heartClass = (apartment: Apartment, base: string) =>
@@ -1733,9 +1756,9 @@ export default function App() {
                 {emailDraft && (
                   <div className="email-send">
                     {selectedApartment.url ? (
-                      <button className="send-button" disabled={translating} onClick={copyAndGoToListing} type="button">
+                      <a aria-disabled={translating || undefined} className="send-button" href={selectedApartment.url} onClick={copyForListing} rel="noopener noreferrer" target="_blank">
                         Copy and go to the original listing on {sourceLabel(selectedApartment)} <span aria-hidden="true">↗</span>
-                      </button>
+                      </a>
                     ) : (
                       <button className="send-button" disabled={translating} onClick={copyEmail} type="button">{emailCopied ? "Copied" : "Copy the e-mail"}</button>
                     )}
