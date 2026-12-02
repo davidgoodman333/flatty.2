@@ -4,6 +4,20 @@ Short interviews (about 20 minutes) with 6–8 international students who search
 
 The form is the Excel workbook [student-interview-form.xlsx](student-interview-form.xlsx). It holds all students in one file and calculates a summary.
 
+## Completed interviews
+
+Six interviews were done between 25 November and 2 December 2026: five with international students (S01 to S05) and one with an expert, a private landlord (E01). The filled-in workbooks are in [completed/](completed/):
+
+| Interview | Workbook |
+|---|---|
+| Expert E01 | [completed/expert/Flatty_Interviews_E01.xlsx](completed/expert/Flatty_Interviews_E01.xlsx) |
+| Student S01 | [completed/student/Flatty_Interviews_S01.xlsx](completed/student/Flatty_Interviews_S01.xlsx) |
+| Student S02 | [completed/student/Flatty_Interviews_S02.xlsx](completed/student/Flatty_Interviews_S02.xlsx) |
+| Students S03 to S05 | [completed/student/Flatty_Interview isaac.xlsx](<completed/student/Flatty_Interview isaac.xlsx>), [completed/student/Flatty_Student_Interview_Denisa.xlsx](completed/student/Flatty_Student_Interview_Denisa.xlsx), [completed/student/Interview Pieter.xlsx](<completed/student/Interview Pieter.xlsx>) |
+| All interviews in one workbook | [completed/Flatty_Interviews.xlsx](completed/Flatty_Interviews.xlsx) |
+
+The results are summarised in the paper, [paper/flatty-paper.html](../paper/flatty-paper.html) (Sections 7.1 and 7.2).
+
 ## Before the first interview
 
 The workbook in this folder is an empty template. Copy it to `interviews/data/` and fill in the copy. That folder is in `.gitignore`, so raw interview data never goes to GitHub.
