@@ -72,6 +72,12 @@ class Profile(BaseModel):
     # When the student needs the home (ISO dates, asked in the setup; until empty = open-ended).
     neededFrom: str = ""
     neededUntil: str = ""
+    # For the application e-mail (optional): age and a sentence in the student's own words go to the
+    # local AI; tips are the "Raise your chance" sentences the student ticked (added by the web app).
+    age: str = Field("", max_length=3)
+    aboutMe: str = Field("", max_length=600)
+    tips: list[str] = []
+    hobbies: list[str] = []  # "Raise your chance" hobby chips (src/emailParts.ts HOBBIES)
 
 
 class Filters(BaseModel):
@@ -112,6 +118,8 @@ class GenerateRequest(BaseModel):
     listing: dict
     profile: Profile
     language: str | None = Field(None, pattern="^(English|German)$")  # e-mails only
+    # E-mails only: "core" = greeting, opening paragraph and closing (the web app adds the rest).
+    parts: str = Field("full", pattern="^(full|core)$")
 
 
 class TranslateTitleRequest(BaseModel):
@@ -323,7 +331,7 @@ def generate(request: GenerateRequest, http: Request):
         if stored and not stored.get("active", True):
             raise HTTPException(status_code=410, detail={"code": "listing_inactive", "message": "This listing is no longer online, so Flatty won't draft an application for it."})
     with llm.for_a_person():
-        return llm.generate(request.kind, request.listing, request.profile.model_dump(), request.language)
+        return llm.generate(request.kind, request.listing, request.profile.model_dump(), request.language, request.parts)
 
 
 @app.post("/api/translate-title", dependencies=GUARDED)

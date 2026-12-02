@@ -11,8 +11,8 @@ Status as of 13 November 2026. Setup and API details are in [backend/README.md](
 | 1 | Reply likelihood | "Reply likely" or "Reply unlikely" on every listing; the listing page adds the percentage and what each point counts | Hand-set weights | No | Works and is the headline, but nothing is learned from data |
 | 2 | Fraud score | "Risk 27 %" and a list of warning signs | Trained text classifier plus hand-set weights | No | Works, trained on placeholder data only |
 | 3 | Listing translation | Nothing yet | Nothing | Planned | Not implemented |
-| 4 | Application e-mail | "Draft an email" button on a listing | One prompt to a local language model | Yes | Implemented, never evaluated |
-| 5 | Listing summary | "Make a summary" button on a listing | One prompt to a local language model | Yes | Implemented, never evaluated |
+| 4 | Application e-mail | "Apply" in the listing box (not for studentlodge, which is booked on its own site) | A local language model writes the opening; fixed sentences for dates, tips, contact details and the viewing (`src/emailParts.ts`) | Yes | Implemented; rated by one landlord (E01) in its earlier, AI-only form |
+| 5 | Listing summary | Removed from the web app on 2 December 2026 (`kind: "summary"` still exists in the API) | One prompt to a local language model | Yes | Not shown any more |
 
 Two things follow from this table:
 

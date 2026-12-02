@@ -101,6 +101,13 @@ export type Profile = {
   /** When the home is needed (ISO dates; the same as the date filter). Until empty = open-ended. */
   neededFrom?: string;
   neededUntil?: string;
+  /** For the application e-mail (optional): age and a sentence in the student's own words go to the local AI. */
+  age?: string;
+  aboutMe?: string;
+  /** The "Raise your chance" tips the student ticked (src/emailParts.ts TipKey); remembered with the profile. */
+  tips?: string[];
+  /** Hobby chips in the same bar (src/emailParts.ts HOBBIES). */
+  hobbies?: string[];
 };
 
 export type MatchResult = {
@@ -266,8 +273,10 @@ export async function checkLink(profile: Profile, input: { url?: string; text?: 
 export type EmailLanguage = "English" | "German";
 
 /** `language` only matters for e-mails; without it the back-end picks the listing's language. */
-export async function generateText(kind: "email" | "summary", listing: Apartment, profile: Profile, language?: EmailLanguage) {
-  return post<{ text: string; engine: string }>("/generate", { kind, listing, profile, language });
+/** `parts: "core"` (e-mails): only the greeting, the paragraph about the student and the closing;
+ *  the web app adds the fixed sentences itself (src/emailParts.ts). */
+export async function generateText(kind: "email" | "summary", listing: Apartment, profile: Profile, language?: EmailLanguage, parts?: "core") {
+  return post<{ text: string; engine: string }>("/generate", { kind, listing, profile, language, ...(parts ? { parts } : {}) });
 }
 
 /** The student's edited e-mail in the other language. Throws an ApiError (`ai_offline`) if the local AI isn't running. */

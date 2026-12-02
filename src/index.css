@@ -191,6 +191,49 @@ h1, h2, p { margin: 0; }
 .tabs button { display: flex; align-items: center; gap: 8px; padding: 15px 18px; border: 0; border-bottom: 3px solid transparent; background: none; color: #847276; font-size: 15px; font-weight: 600; }
 .tabs button.active { border-bottom-color: #e55242; color: #e55242; }
 .listings { margin-top: 18px; }
+/* Wide screens (App.tsx SPLIT_VIEW_QUERY): the page lines up with the top bar's edges.
+   Search: one column of results on the left, the map pinned beside them on the right. */
+.browse-page.wide, .result-page.wide { width: calc(100% - 2 * clamp(22px, 6vw, 88px)); }
+.browse-split { display: grid; grid-template-columns: minmax(0, 1fr) clamp(380px, 34vw, 540px); gap: 32px; align-items: start; }
+.browse-map { position: sticky; top: 24px; margin-top: 18px; padding: 14px; border: 1px solid #d7dcd4; background: rgba(255,255,255,.43); }
+.browse-map .map-box { height: min(calc(100vh - 180px), 780px); min-height: 380px; }
+.browse-split .quick-filters { grid-template-columns: 1fr; }
+.browse-split .quick-main { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
+.browse-split .quick-main .quick-price, .browse-split .quick-main .quick-dates { max-width: none; }
+/* Reply chance: up to three points for, up to three against */
+.reason-group .breakdown-label { margin-top: 18px; }
+.reason-group .fit-list { margin-top: 4px; }
+/* Listing page: the listing, your preferences and the next step on the left; reply chance and scam
+   risk on the right, stretched to the same height as the left column. */
+.result-columns { margin-top: 18px; }
+.result-main > .listing-details:first-child { margin-top: 0; }
+.verdict { margin-top: 26px; }
+.verdict > .result-layout { margin-top: 0; }
+.result-page.wide .result-columns { display: grid; grid-template-columns: minmax(0, 1fr) clamp(480px, 35vw, 780px); gap: 36px; align-items: stretch; }
+.result-page.wide .result-main > :first-child { margin-top: 0; }
+.result-page.wide .verdict { display: flex; flex-direction: column; margin-top: 0; }
+/* Reply block split side by side: the verdict on the left, what affects it on the right */
+.result-page.wide .result-layout { flex: 0 0 auto; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); }
+.result-page.wide .result-layout.level-only { grid-template-columns: 1fr; }
+.result-page.wide .result-columns.expanded { align-items: start; }
+.result-page.wide .result-columns.expanded .result-layout { flex: 0 0 auto; }
+.result-page.wide .score-panel { padding: 28px 24px; }
+.result-page.wide .score-panel h1 { margin-top: 22px; font-size: clamp(34px, 2.6vw, 50px); }
+.result-page.wide .score-box strong { font-size: clamp(52px, 4vw, 68px); }
+.result-page.wide .fit-panel { padding: 26px 26px; }
+.result-page.wide .fit-panel h2 { font-size: 22px; }
+/* The risk panel takes up the rest of the column, so it ends level with the listing (not the red panel) */
+.result-page.wide .risk-panel { flex: 1 0 auto; grid-template-columns: 1fr; align-content: start; gap: 16px; }
+.result-page.wide .result-columns.expanded .risk-panel { flex: 0 0 auto; }
+/* A narrow listing column (the reply block is wider now): details under the photos */
+.result-page.wide .result-main { container-type: inline-size; }
+@container (max-width: 820px) { .result-page.wide .result-main .listing-details.with-photos { grid-template-columns: 1fr; } }
+.result-page.wide .risk-score { padding: 0 0 16px; border-right: 0; border-bottom: 1px solid #ded3d0; }
+/* A little larger, to use the room */
+.result-page.wide .listing-head h1 { font-size: 46px; }
+.result-page.wide .listing-details.with-photos { grid-template-columns: minmax(0, 1.25fr) minmax(0, .75fr); }
+.result-page.wide .gallery-main { max-height: 600px; }
+.result-page.wide .detail-facts dl > div { font-size: 15px; }
 .filter-line { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; color: #806f72; font-size: 13px; }
 .filter-line button { display: flex; align-items: center; gap: 5px; border: 0; background: none; color: #52665f; font-size: 11px; font-weight: 700; }
 .apartment-card { display: grid; grid-template-columns: 150px 1fr auto; gap: 22px; align-items: center; min-height: 145px; padding: 15px; border: 1px solid #d7dcd4; border-bottom: 0; background: rgba(255,255,255,.43); }
@@ -346,6 +389,17 @@ h1, h2, p { margin: 0; }
 .score-panel { position: relative; isolation: isolate; overflow: hidden; padding: 44px; background: #4c2730; color: #fff9f3; }
 .score-panel.reply-likely { background: #e55242; }
 .score-panel::after { content: ""; position: absolute; top: 0; right: 0; left: 0; height: 5px; background: #ffc857; }
+/* Filled from the bottom up to the reply percentage (--fill, set in App.tsx; not for user-test group B).
+   The empty part is a darker, muted shade so the light text stays readable on both parts. */
+.score-panel.filled { background: #7a3a3e; }
+.score-panel.filled.reply-unlikely { background: #7b6268; }
+.score-panel.filled::before {
+  content: ""; position: absolute; right: 0; bottom: 0; left: 0; z-index: -1; height: var(--fill, 0%);
+  background: #e55242; animation: score-fill 900ms cubic-bezier(.2, .7, .2, 1) both;
+}
+.score-panel.filled.reply-unlikely::before { background: #4c2730; }
+@keyframes score-fill { from { height: 0; } to { height: var(--fill, 0%); } }
+@media (prefers-reduced-motion: reduce) { .score-panel.filled::before { animation: none; } }
 .score-panel .step-code { color: #fff2ee; }
 .score-box { margin-top: 26px; font-family: "Space Mono"; }
 .score-box strong { font-size: 72px; line-height: 1; }.score-box span { font-size: 24px; color: #ffe58f; }
@@ -370,24 +424,58 @@ h1, h2, p { margin: 0; }
 .notes-grid > div { display: grid; grid-template-columns: 30px 1fr; gap: 12px; align-items: center; padding: 12px 0; border-top: 1px solid #ece2df; }
 .notes-grid strong, .notes-grid small { display: block; }.notes-grid strong { font-size: 15px; }.notes-grid small { margin-top: 3px; color: #89777a; font-size: 13px; }
 /* "Apply" sits next to "Compared with your preferences" and opens the e-mail draft. */
-.apply-row { display: grid; grid-template-columns: minmax(0, 1fr) 250px; gap: 18px; align-items: stretch; margin-top: 18px; }
-.apply-row.solo { grid-template-columns: minmax(0, 1fr); }
-.apply-row .listing-notes { margin-top: 0; }
-.apply-row + .result-layout, .email-card + .result-layout { margin-top: 26px; }
-.apply-box { display: flex; flex-direction: column; gap: 12px; padding: 22px; border: 1px solid #d4c7c4; background: #fffaf6; }
-.apply-box small { color: #89777a; font-size: 13px; line-height: 1.5; }
+/* Apply: a row across the bottom of the listing box (no frame, just a divider), button bottom right */
+.listing-apply { grid-column: 1 / -1; display: flex; align-items: center; justify-content: flex-end; gap: 22px; padding-top: 20px; border-top: 1px solid #ece2df; }
+.listing-apply p { max-width: 420px; text-align: right; }
+.listing-apply .step-code { display: block; }
+.listing-apply small { display: block; margin-top: 5px; color: #89777a; font-size: 13px; line-height: 1.5; }
+.listing-apply .apply-button { flex: 0 0 auto; min-width: 190px; }
+/* Without photos: the button on the left, its text to the right of it */
+.listing-details:not(.with-photos) .listing-apply { flex-direction: row-reverse; justify-content: flex-end; }
+.listing-details:not(.with-photos) .listing-apply p { text-align: left; }
+@media (max-width: 640px) {
+  .listing-apply, .listing-details:not(.with-photos) .listing-apply { flex-direction: column; align-items: stretch; gap: 12px; }
+  .listing-apply p { max-width: none; text-align: left; }
+}
+.email-card { scroll-margin-top: 16px; }
+/* The draft opens inside the listing box, below Apply: the box grows instead of a new card appearing */
+.listing-details .email-card { grid-column: 1 / -1; margin-top: 0; padding: 24px; border: 1px solid #cfd6ce; background: #f3f5ef; box-shadow: 5px 5px 0 #dce1da; }
+.listing-details .email-card .email-editor { background: #fffdf9; }
+/* Contact details question and "Raise your chance" tips, inside the e-mail draft */
+.contact-ask { max-width: 760px; margin-top: 16px; padding: 16px 18px; border: 1px solid #f2c8c0; border-left: 4px solid #e55242; background: #fffaf6; }
+.contact-ask > p { margin-top: 6px; color: #5f4147; font-size: 14px; line-height: 1.5; }
+.contact-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 12px 0 10px; }
+.contact-fields input { width: 100%; }
+.contact-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin-top: 12px; }
+.contact-actions .primary-button:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+.contact-error { display: block; margin-top: 8px; color: #b23a2c; font-size: 13px; }
+.contact-ask .filter-hint { display: block; margin-top: 8px; }
+.contact-line { max-width: 760px; margin-top: 14px; color: #6c565a; font-size: 13px; line-height: 1.5; }
+.tips-bar { max-width: 760px; margin-top: 16px; padding: 14px 0 2px; border-top: 1px dashed #d7ccc9; }
+.tips-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin-bottom: 10px; }
+.tips-head small { color: #806f72; font-size: 13px; }
+.tips-bar .filter-hint { display: block; margin-top: 10px; }
+.tip-asked { margin-left: 6px; padding: 1px 5px; background: #ffe8a5; color: #765900; font-size: 10px; font-style: normal; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+.drawer-age { width: 90px; height: 44px; padding: 0 12px; border: 1px solid #ccd3cb; outline: 0; background: rgba(255,255,255,.5); color: #4c2730; font-size: 16px; }
+.drawer-about { display: block; width: 100%; padding: 10px 12px; border: 1px solid #ccd3cb; outline: 0; background: rgba(255,255,255,.5); color: #4c2730; font: 15px/1.5 "Manrope", sans-serif; resize: vertical; }
+.drawer-age:focus, .drawer-about:focus { border-color: #e55242; box-shadow: 3px 3px 0 #ffd1ca; }
+.age-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 16px; margin: 12px 0 4px; }
+.age-row .filter-field { width: 110px; }
+.age-row .primary-button:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+.tips-hobbies { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 12px; }
+.tips-hobbies > span { color: #5f4147; font-size: 13px; font-weight: 700; }
+a.apply-button { text-decoration: none; }
+@media (max-width: 640px) { .contact-fields { grid-template-columns: 1fr; } }
 .apply-button { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; padding: 14px 16px; border: 0; background: #e55242; color: #fff9f3; font: 700 17px "Manrope", sans-serif; text-align: left; box-shadow: 4px 4px 0 #4c2730; cursor: pointer; }
 .apply-button:hover, .apply-button.active { box-shadow: 4px 4px 0 #ffc857; }
 .apply-button:disabled { opacity: .45; cursor: not-allowed; box-shadow: none; }
-.apply-row.solo .apply-box { flex-direction: row; flex-wrap: wrap; align-items: center; }
-.apply-row.solo .apply-button { min-width: 200px; }
-.apply-row.solo .apply-box small { flex: 1 1 260px; }
 .email-editor { display: block; width: 100%; max-width: 760px; margin-top: 18px; padding: 14px 16px; border: 1px solid #d9cecb; border-radius: 0; outline: 0; background: #fffdf9; color: #4c2730; font: 16px/1.7 "Manrope", sans-serif; resize: vertical; }
 .email-editor:focus { border-color: #e55242; box-shadow: 2px 2px 0 #ffd1ca; }
 .email-editor[readonly] { opacity: .6; }
 .stale-note { max-width: 760px; margin-top: 16px; padding: 10px 13px; border-left: 4px solid #ffc857; background: #fff6df; color: #6c565a; font-size: 14px; line-height: 1.5; }
 .stale-dot { color: #ffc857; }
-.generated-head .update-translation { padding: 6px 12px; border: 1px solid #4c2730; background: #ffc857; color: #4c2730; font-size: 13px; }
+.stale-note .update-translation { margin-left: 4px; padding: 5px 11px; border: 1px solid #4c2730; background: #ffc857; color: #4c2730; font-size: 13px; font-weight: 700; cursor: pointer; }
+.stale-note .update-translation:disabled { opacity: .55; cursor: wait; }
 .generated-head .close-draft { display: grid; place-items: center; padding: 4px; border: 0; color: #6d5257; }
 .email-notice { display: block; max-width: 760px; margin-top: 12px; color: #4c2730; font-size: 14px; font-weight: 600; }
 .email-send { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 18px; }
@@ -395,7 +483,6 @@ h1, h2, p { margin: 0; }
 .send-button { padding: 13px 18px; border: 0; background: #4c2730; color: #fff9f3; font: 700 15px "Manrope", sans-serif; box-shadow: 4px 4px 0 #e55242; cursor: pointer; }
 .send-button:hover { box-shadow: 4px 4px 0 #ffc857; }
 .send-button:disabled { opacity: .45; cursor: wait; }
-@media (max-width: 760px) { .apply-row { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 640px) { .notes-grid { grid-template-columns: 1fr; } }
 .fit-list { margin-top: 22px; }
 .fit-list > div { display: grid; grid-template-columns: 30px 1fr; gap: 12px; align-items: center; padding: 13px 0; border-top: 1px solid #dde1db; }
