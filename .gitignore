@@ -22,3 +22,6 @@ logs/
 
 .DS_Store
 .idea/
+
+# Raw interview data: personal, never committed (see interviews/README.md)
+/interviews/data/

@@ -5,11 +5,11 @@
   "expert_labels": 0,
   "seed_examples": 48,
   "weak_real_examples": 400,
-  "excluded_incomplete_listings": 115,
+  "excluded_incomplete_listings": 114,
   "text_flag_weights": {
     "deposit_before_viewing": 2.95,
     "no_viewing": 4.3,
-    "off_platform_contact": 2.2,
+    "off_platform_contact": 2.21,
     "payment_service": 4.13,
     "urgency": 0.49
   },
