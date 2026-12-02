@@ -65,15 +65,36 @@ Open http://localhost:8443. If the back-end isn't running, the app shows demo da
 
 `extension/` holds a Chrome extension (Manifest V3) that checks the listing the student is looking at. On a single listing on Flatfox, Homegate, ImmoScout24 or WG-Zimmer, a "Check with Flatty" button opens a side panel with the English title, the reply likelihood, the scam risk, the landlord's wishes and an application e-mail.
 
-**Build** (from the project root):
+**Install it (first time).** The folder Chrome loads, `extension/dist`, is not in the repository: you build it on your own computer. You need Node.js 22 and pnpm (see "Set up on a new Mac" above; on another computer, install Node.js from https://nodejs.org, then `npm install -g pnpm`). The back-end isn't needed for the build.
 
-```bash
-pnpm build:extension
-```
+1. Get the code (once) and go into the project folder:
 
-This checks the types and writes `extension/dist/`. `pnpm dev:extension` rebuilds on every change.
+   ```bash
+   git clone https://github.com/davidgoodman333/flatty.2.git flatty
+   cd flatty
+   ```
 
-**Load it in Chrome:** open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and choose `extension/dist`. After a rebuild, click the reload arrow on the Flatty card and reload the listing tab.
+   If you already have it, run `git pull` in the project folder instead.
+2. Install the dependencies:
+
+   ```bash
+   pnpm install
+   ```
+3. Build the extension. This checks the types and creates `extension/dist`:
+
+   ```bash
+   pnpm build:extension
+   ```
+4. Load it in Chrome: open `chrome://extensions`, turn on **Developer mode** (top right), click **Load unpacked** and choose the `dist` folder inside the project's `extension` folder. On a Mac, press Cmd+Shift+G in the folder dialog to paste the path. A card "Flatty" appears; pin it from the puzzle-piece icon.
+5. Open a listing on Flatfox, Homegate, ImmoScout24 or WG-Zimmer (reload tabs that were already open) and click **Check with Flatty**.
+
+**Update it:** `git pull`, `pnpm install`, `pnpm build:extension`, then click the reload arrow on the Flatty card in `chrome://extensions` and reload the listing tab. `pnpm dev:extension` rebuilds on every change while you work on it.
+
+**If it doesn't work:**
+
+- No `dist` folder in the dialog: the build hasn't run yet, or it failed. Run steps 2 and 3 and look for an error.
+- "Cannot find package 'vite'": run `pnpm install` first.
+- The panel says Flatty isn't reachable: Local needs the back-end from "Run"; switch to **Online** under ⚙ instead.
 
 **Choose the back-end:** ⚙ in the side panel switches between **Local** (`http://localhost:8000`, the back-end from "Run") and **Online** (the Vercel address, behind the developer password). Log in to the web app at the same address to use your Flatty profile; without a log-in, the panel asks a short setup that stays in this browser. To log in locally, use `http://localhost:8443`: cookies are per host name, so the API only sees it as `localhost`.
 
