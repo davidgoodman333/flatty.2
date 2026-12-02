@@ -39,7 +39,8 @@ export type ApiRequest =
   | { op: "me" }
   | { op: "checkLink"; profile: Profile; url?: string; text?: string }
   | { op: "translateTitle"; title: string }
-  | { op: "generate"; listing: Apartment; profile: Profile; language: EmailLanguage };
+  | { op: "generate"; listing: Apartment; profile: Profile; language: EmailLanguage }
+  | { op: "translateEmail"; text: string; source: EmailLanguage; target: EmailLanguage; listing: { title: string; originalTitle?: string } };
 
 export type Health = { ok: boolean; listings: number; llm: { model: string; available: boolean } };
 export type Me = {
@@ -47,6 +48,8 @@ export type Me = {
   private: boolean;
   inviteRequired: boolean;
   siteGate?: boolean;
+  /** User test (backend/app/tester_codes.py): group B sees only the reply level. */
+  tester?: { id: string; group: "A" | "B" } | null;
 };
 export type TitleTranslation = { title: string; originalTitle: string; engine: string };
 export type Draft = { text: string; engine: string; language?: EmailLanguage };
@@ -57,6 +60,7 @@ export type ApiResults = {
   checkLink: { listing: Apartment };
   translateTitle: TitleTranslation;
   generate: Draft;
+  translateEmail: Draft;
 };
 
 /** unreachable: no answer, or not Flatty's answer; timeout: no answer in time; api: Flatty said no. */

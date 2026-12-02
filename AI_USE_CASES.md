@@ -10,7 +10,7 @@ Status as of 13 November 2026. Setup and API details are in [backend/README.md](
 |---|---|---|---|---|---|
 | 1 | Reply likelihood | "Reply likely" or "Reply unlikely" on every listing; the listing page adds the percentage and what each point counts | Hand-set weights | No | Works and is the headline, but nothing is learned from data |
 | 2 | Fraud score | "Risk 27 %" and a list of warning signs | Trained text classifier plus hand-set weights | No | Works, trained on placeholder data only |
-| 3 | Listing translation | Nothing yet | Nothing | Planned | Not implemented |
+| 3 | Listing title translation | German and French titles in English on every listing, the original underneath on the listing page; in the Chrome extension after each check | Glossary rules at once; a prompt to a local language model replaces them in the background and on request | Yes | Implemented, never evaluated |
 | 4 | Application e-mail | "Apply" in the listing box (not for studentlodge, which is booked on its own site) | A local language model writes the opening; fixed sentences for dates, tips, contact details and the viewing (`src/emailParts.ts`) | Yes | Implemented; rated by one landlord (E01) in its earlier, AI-only form |
 | 5 | Listing summary | Removed from the web app on 2 December 2026 (`kind: "summary"` still exists in the API) | One prompt to a local language model | Yes | Not shown any more |
 
@@ -97,17 +97,46 @@ The app shows which signals raised and which lowered the score.
 
 **Missing.** Listings rated by people who know Swiss rental scams, and a test of the score against those ratings.
 
-## 3. Listing translation
+## 3. Listing title translation
 
-**Purpose.** Let a student read a German, French or Italian listing in a language they speak.
+*Updated on 2 December 2026 from the code. The rest of this file still describes 13 November 2026.*
 
-**State.** Not implemented. There is no endpoint, no prompt and no button in the app.
+**Purpose.** Show a German or French listing title in English, so that a student who doesn't read the language can tell what the listing offers. Only the title is translated, not the description.
 
-What exists already and could be reused:
+**How it works today.** Two parts: a glossary that needs no model, and one prompt to the local language model.
 
-- The language of each listing is detected ([backend/app/text.py](backend/app/text.py), `detect_language`) and returned to the front-end as `language`.
-- The student's languages are collected during onboarding.
-- [backend/app/llm.py](backend/app/llm.py) already has the call to the local language model and a fallback when it is not running.
+1. **Glossary** ([backend/app/translations.py](backend/app/translations.py), `translate_property_title`). Fixed rules, applied in order: fractions ("2 1/2" → "2.5"), Swiss abbreviations ("3.5-ZW", "Whg", "WG", "OG", "NK"), Swiss German phrases, compound words for kinds of home ("Altbauwohnung", "Attikawohnung"), then a word list. Bern place names are kept as they are. A title that contains English words and none of a list of German words counts as English and stays unchanged (`is_already_english`). French titles have their own phrase rules (added on 1 December 2026): they are translated only if every word is understood, otherwise they stay unchanged.
+2. **Prompt** ([backend/app/llm.py](backend/app/llm.py), `_translate_title_llm`).
+
+   | Setting | Value |
+   |---|---|
+   | Model | `qwen3:8b` through Ollama, on the local machine (`FLATTY_OLLAMA_MODEL`) |
+   | Temperature | 0.1 |
+   | Maximum output | 60 tokens |
+   | Reasoning mode | off |
+   | Time limit | 8 seconds |
+   | Technique | One system prompt and the title as the user message, no examples (zero-shot) |
+
+   - The system prompt gives the task (Swiss rental titles from German or French into natural, concise English), asks for the title only (one line, no quotes, no comments, no Markdown), lists nine term translations (for example "WG -> Shared flat", "Nachmieter gesucht -> Replacement tenant wanted", "befristet -> temporary"), and says to keep ten Bern neighbourhood names and the room numbers unchanged.
+   - The answer is cleaned: reasoning tags, a leading "Translation:", "English:" or "Title:", and surrounding quotes are removed.
+   - If the answer is empty, the model fails, or the answer is more than three times as long as the title, the glossary translation is used instead.
+
+**Where it is used.**
+
+| Where | What happens | Code |
+|---|---|---|
+| Search results and listing cards | The stored model translation if there is one, otherwise the glossary at once. A search never calls the model. | `quick_title` in `llm.py`, `card` in [backend/app/matching.py](backend/app/matching.py) |
+| Background worker | After reading the landlords' wishes, translates stored listings that have no English title yet, one at a time (20 per round), and pauses while someone waits for the AI. The result is stored (`title_en`) and kept until the title changes. `FLATTY_LLM_WORKER=0` turns it off. | `best_title` in `llm.py`, [backend/app/llm_worker.py](backend/app/llm_worker.py) |
+| `POST /api/translate-title` | `{title}` → `{title, originalTitle, engine}`: the model first, the glossary as fallback, remembered per title while the back-end runs. Called by the Chrome extension after each check ([extension/src/panel/Panel.tsx](extension/src/panel/Panel.tsx)). The web app has a client function for it (`translateTitle` in [src/api.ts](src/api.ts)) but doesn't call it. `POST /api/generate` with `kind: "title"` does the same. | `translate_title` in `llm.py`, [backend/app/main.py](backend/app/main.py) |
+
+The listing page shows the English title with "Original German title: …" underneath.
+
+**State.**
+
+- Implemented. Without Ollama, every title comes from the glossary.
+- One prompt version. The evaluation scripts in [backend/experiments/](backend/experiments/) cover the application e-mail, not the title translation; no evaluation of title translations is in the repository.
+- `engine` in the answer of `/api/translate-title` is the model name whenever Ollama is reachable, even when the title came from the glossary fallback or was already English. A label that says "translated by the local AI" can therefore be wrong in those cases.
+- `is_already_english` only knows German words, so a French title that contains an English word such as "studio" counts as English and is not sent to the model.
 
 ## 4. Application e-mail
 

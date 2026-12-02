@@ -11,13 +11,15 @@ export default function ErrorBox({ failure, onRetry, onDismiss }: Props) {
   const backend = local ? BACKENDS.local : BACKENDS.online;
   let title = "Something went wrong";
   let text = failure.message;
+  let command = ""; // shown on its own line in a monospace font, ready to copy
   let action = { label: "Try again", run: onRetry };
 
   if (failure.kind === "unreachable") {
     title = "Flatty isn't reachable";
     text = local
-      ? `Nothing answers at ${failure.base}. Start the back-end in a terminal, in the project folder: cd backend && .venv/bin/uvicorn app.main:app --port 8000. Then try again.`
+      ? `Nothing answers at ${failure.base}. Start the back-end in a terminal, in the project folder, then try again:`
       : `The online Flatty at ${failure.base} isn't answering${failure.status ? ` (HTTP ${failure.status})` : ""}. It only runs while the team Mac runs start-online.sh. Try again later, or switch to Local in the settings (⚙).`;
+    if (local) command = "cd backend && .venv/bin/uvicorn app.main:app --port 8000";
   } else if (failure.kind === "timeout") {
     title = "Flatty took too long";
     text = local
@@ -41,6 +43,7 @@ export default function ErrorBox({ failure, onRetry, onDismiss }: Props) {
     <section className="error-box" role="alert">
       <h2>{title}</h2>
       <p>{text}</p>
+      {command && <code className="command">{command}</code>}
       <div className="actions">
         <button className="primary" onClick={action.run} type="button">{action.label}</button>
         {secondary && <button className="secondary" onClick={onRetry} type="button">Try again</button>}

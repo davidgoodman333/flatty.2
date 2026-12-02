@@ -1,27 +1,25 @@
 // The Flatty side panel: "Check the listing I'm viewing".
 //   no listing in this tab → a one-line hint;
 //   a listing the student asked to check → what will be sent, and "Check";
-//   checked → Flatty's result (English title, reply likelihood, scam risk, landlord wishes, notes).
+//   checked → Flatty's result (English title, reply likelihood, scam risk, landlord wishes, notes) and
+//             the application e-mail.
+// The profile: the student's Flatty profile if they're logged in and have one, otherwise a short setup
+// kept in this browser (chrome.storage.local).
 import { useCallback, useEffect, useState } from "react";
 import type { Apartment, Profile } from "../../../src/api";
 import { BACKENDS, type BackendKey } from "../config";
 import { listingText } from "../listingText";
 import type { ApiFailure, Capture, CaptureRequestMessage, Health, ListingFields, Me } from "../messages";
 import { SITE_NAMES, SITES } from "../sites";
-import { getSettings, saveCapture, saveSettings, type Settings as SettingsValue } from "../storage";
+import { getLocalProfile, getSettings, saveCapture, saveLocalProfile, saveSettings, type Settings as SettingsValue } from "../storage";
 import { api, failureOf } from "./api";
+import EmailDraft from "./EmailDraft";
 import ErrorBox from "./ErrorBox";
 import Preview from "./Preview";
+import ProfileSetup from "./ProfileSetup";
 import Result from "./Result";
 import Settings from "./Settings";
 import useActiveTab from "./useActiveTab";
-
-// The back-end's own defaults (backend/app/main.py, Profile), until the student sets up a profile.
-const DEFAULT_PROFILE: Profile = {
-  name: "", languages: ["English"], budget: 1800, areas: [], destination: "University of Bern", priorities: [],
-  country: "", hasGuarantor: "", hasViewingPerson: "", hasSwissNumber: "", hasSwissBank: "", hasResidencePermit: "",
-  apartmentTypes: [],
-};
 
 // `fields`: what the student confirmed in the preview, kept so that "Try again" sends the same.
 type CheckState =
@@ -40,9 +38,13 @@ export default function Panel() {
   // One check per click on "Check with Flatty" (tab and time of the click), so switching tabs keeps results.
   const [checks, setChecks] = useState<Record<string, CheckState>>({});
   const [captureNote, setCaptureNote] = useState("");
+  // The profile kept in this browser (undefined while loading) and whether its setup is open.
+  const [localProfile, setLocalProfile] = useState<Profile | null | undefined>(undefined);
+  const [editingProfile, setEditingProfile] = useState(false);
 
   useEffect(() => {
     void getSettings().then(setSettings);
+    void getLocalProfile().then(setLocalProfile);
   }, []);
 
   const refreshBackend = useCallback(() => {
@@ -63,13 +65,25 @@ export default function Panel() {
     void saveSettings(next);
   };
 
-  const account = me && !("kind" in me) ? me.user : null;
-  const profile = account?.profile ?? DEFAULT_PROFILE;
+  const session = me && !("kind" in me) ? me : null;
+  const account = session?.user ?? null;
+  // A logged-in student's Flatty profile comes first; otherwise the one set up in this browser.
+  const profile: Profile | null = account?.profile ?? localProfile ?? null;
+  const levelOnly = session?.tester?.group === "B";
+  const needsSetup = session !== null && localProfile !== undefined && !account?.profile && (!localProfile || editingProfile);
+
+  const saveProfile = (next: Profile) => {
+    void saveLocalProfile(next);
+    setLocalProfile(next);
+    setEditingProfile(false);
+    setChecks({}); // results were for the old profile
+  };
   const checkKey = tabId !== null && capture ? `${tabId}|${capture.capturedAt}` : null;
   const check = checkKey ? checks[checkKey] : undefined;
 
   // `fields`: what the student confirmed in the preview (text sites). Without them: Flatfox, by link.
   const runCheck = async (target: Capture, key: string, fields?: ListingFields) => {
+    if (!profile) return;
     const update = (state: CheckState) => setChecks((current) => ({ ...current, [key]: state }));
     update({ status: "checking", fields });
     let listing: Apartment;
@@ -116,15 +130,25 @@ export default function Panel() {
       </header>
       {showSettings && <Settings backend={settings.backend} health={health} onChange={changeBackend} onRefresh={refreshBackend} />}
 
-      <p className="profile-line">
-        {me === null ? "Connecting to Flatty…"
-          : "kind" in me ? `${backend.label} Flatty: ${me.code === "site_locked" ? "locked by the developer password" : "not reachable"}. See ⚙.`
-          : account?.profile ? `Using your Flatty profile (${account.email})`
-          : "Using a default profile for now (English, budget CHF 1’800)."}
-      </p>
+      {me === null && <p className="profile-line">Connecting to Flatty…</p>}
+      {me && "kind" in me && <ErrorBox failure={me} onDismiss={refreshBackend} onRetry={refreshBackend} />}
+      {session && (
+        <p className="profile-line">
+          {session.tester && `User test · session ${session.tester.id}. `}
+          {account?.profile ? (
+            <>Using your Flatty profile ({account.email}). <a href={backend.webApp} rel="noreferrer" target="_blank">Edit it in Flatty ↗</a></>
+          ) : localProfile && !editingProfile ? (
+            <>Using the profile saved in this browser. <button className="link-button" onClick={() => setEditingProfile(true)} type="button">Edit</button></>
+          ) : null}
+        </p>
+      )}
 
-      {check?.status === "done" && capture ? (
-        <Result listing={check.listing} pageUrl={capture.pageUrl} siteName={siteName(capture.site)} titleEngine={check.titleEngine} />
+      {needsSetup ? (
+        <ProfileSetup initial={localProfile ?? null} onCancel={localProfile ? () => setEditingProfile(false) : undefined} onSave={saveProfile} />
+      ) : check?.status === "done" && capture && profile ? (
+        <Result levelOnly={levelOnly} listing={check.listing} pageUrl={capture.pageUrl} siteName={siteName(capture.site)} titleEngine={check.titleEngine}>
+          <EmailDraft key={checkKey ?? ""} listing={check.listing} profile={profile} siteName={siteName(capture.site)} titleReady={check.titleEngine !== null} />
+        </Result>
       ) : check?.status === "checking" ? (
         <section className="card checking" aria-live="polite">
           <span className="step-code">CHECKING</span>
