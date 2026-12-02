@@ -60,3 +60,31 @@ pnpm dev
 ```
 
 Open http://localhost:8443. If the back-end isn't running, the app shows demo data.
+
+## Chrome extension
+
+`extension/` holds a Chrome extension (Manifest V3) that checks the listing the student is looking at. On a single listing on Flatfox, Homegate, ImmoScout24 or WG-Zimmer, a "Check with Flatty" button opens a side panel with the English title, the reply likelihood, the scam risk, the landlord's wishes and an application e-mail.
+
+**Build** (from the project root):
+
+```bash
+pnpm build:extension
+```
+
+This checks the types and writes `extension/dist/`. `pnpm dev:extension` rebuilds on every change.
+
+**Load it in Chrome:** open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and choose `extension/dist`. After a rebuild, click the reload arrow on the Flatty card and reload the listing tab.
+
+**Choose the back-end:** ⚙ in the side panel switches between **Local** (`http://localhost:8000`, the back-end from "Run") and **Online** (the Vercel address, behind the developer password). Log in to the web app at the same address to use your Flatty profile; without a log-in, the panel asks a short setup that stays in this browser. To log in locally, use `http://localhost:8443`: cookies are per host name, so the API only sees it as `localhost`.
+
+**How each site is read:**
+
+- **Flatfox:** the extension sends the listing's link, and the back-end reads it from Flatfox's public API.
+- **Homegate, ImmoScout24, WG-Zimmer:** their terms forbid automated reading, so the back-end never opens their links. After the student's click, the extension reads the one listing from the open page, shows the student what will be sent (title, rent, rooms, m², address, description), lets them correct it, and sends it as text. Homegate and ImmoScout24 show machine translations in the interface language; the extension reads the landlord's original text from the page's own data.
+
+**Limits:**
+
+- Nothing is read before the click, and nothing on search-result pages. The button only appears on single listings.
+- Listings sent as text have no coordinates: the area is "Bern region", there is no commute estimate, and the move-in date is unknown.
+- Rent comparisons use listings around Bern, and the commute is estimated from the distance, so both are rough far from Bern (the panel says so).
+- If a site changes its page layout, its extractor (`extension/src/extractors/`) has to be updated. `node extension/scripts/test-extractors.mjs` checks the extractors against saved listing pages in `extension/fixtures/` (git-ignored: they contain landlords' names and copyrighted text).

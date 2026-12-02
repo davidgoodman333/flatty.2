@@ -57,6 +57,29 @@ This is not yet reviewed as a "hosted version". Two points are open and are the 
 - Listings that a source has taken offline are hidden right away and deleted after 14 days. Flatty doesn't keep data about rented-out flats.
 - A full run currently needs about 65 requests in total (Flatfox about 16 for about 730 listings, Uni Bern 48 for 42 listings, studentlodge 1 for 24 offers). It takes about 2.5 minutes.
 
+## Chrome extension (Proposed — team to confirm)
+
+Added on 2 December 2026 with the Chrome extension in `extension/` (see the main [README](../README.md)). It lets a student check the listing they are looking at on Flatfox, Homegate, ImmoScout24 or WG-Zimmer. The rules below are the team's proposal; they are written into the extension, but the team hasn't decided on them yet.
+
+For Homegate, ImmoScout24 and WG-Zimmer the extension is **automated pasting**: it does what the student could do by copying the listing text into Flatty's "paste the text" box, and nothing more.
+
+| Rule | How the extension keeps it |
+|---|---|
+| One listing, only after the student clicks | The button appears only on a single listing page (checked by its address). The page is read only when the student clicks "Check with Flatty", one listing per click. Search results are never read, nothing is read in the background, prefetched or crawled. |
+| Homegate, ImmoScout24 and WG-Zimmer go as text, never as a link | The text is read from the page in the student's own browser. Their addresses are never sent to `/api/check-link`: the service worker refuses any link that isn't Flatfox (and the back-end answers 451 for them anyway). |
+| Flatfox goes as a link | The back-end reads it from Flatfox's public listing API, as allowed in `app/scraper/sources.py`. |
+| No getting around protections | The extension reads only what the page already shows the student. It never solves bot checks or captchas and never logs in to these sites. |
+| The student sees and controls what is sent | Before anything is sent, the side panel shows the title, rent, rooms, m², address and description, and the student can correct or cut them. Only that text goes to Flatty. |
+| Nothing is kept | The back-end doesn't store pasted listings. The extension keeps the read listing only in memory (`chrome.storage.session`, gone when Chrome quits). The profile and settings stay in this browser (`chrome.storage.local`, never synced to Google). |
+| Only Flatty | The extension talks only to the Flatty back-end chosen in its settings: no analytics, no error reporting, no other servers. |
+
+Homegate and ImmoScout24 show listings machine-translated into the interface language. The extension reads the landlord's original title and description from the data the page itself contains (the listing in the address, nothing else), so that Flatty judges the listing's real language. This is still the one listing the student opened.
+
+Open points for the team:
+
+- **Is automated pasting allowed?** WG-Zimmer's AGB §8 says third parties may not take over listings "auch nicht automatisiert"; SMG's §7 forbids "systematisch auslesen". The extension reads one listing at the student's request, for the student, and Flatty doesn't keep it. That is not systematic reading and not a copy for Flatty, but whether "automatisiert" covers a tool the student uses is not settled. Ask WG-Zimmer and SMG before any public release.
+- **Flatfox gives automated clients altered data.** On 30 November 2026 the detail endpoint `/api/v1/public-listing/<number>/` returned altered facts to Flatty's back-end (`FlattyBot`): rent about 1.4 times higher, one room more, other house numbers and postcodes, edited text. A normal browser got the real facts from the same address, and the list endpoint (`/api/v1/public-listing/?pk=<number>`, which the scraper uses) also gave the real ones. Link checks and listing re-checks now read through the list endpoint (`fetch_one` in `app/scraper/flatfox.py`, since 2 December 2026). Altering data for bots is a measure against automated use of that endpoint, so the "no explicit ban on automated access" above needs another look. Raise it when asking Flatfox for permission.
+
 ## To do before going public
 
 - [ ] Ask Flatfox for written permission, or a partner API agreement, for public and commercial use. The pitch's premium tier and university licence are commercial.
