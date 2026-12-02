@@ -159,6 +159,19 @@ export default function PreferencesDrawer({ initial, onApply, onClose, onRestart
             <select className="option-select" id="drawer-country" onChange={(event) => update({ country: event.target.value })} value={draft.country}>
               {COUNTRIES.map((country) => <option key={country}>{country}</option>)}
             </select>
+            <label className="drawer-label" htmlFor="drawer-age">Age (optional)</label>
+            <input
+              className="drawer-age" id="drawer-age" inputMode="numeric" maxLength={2} placeholder="e.g. 23"
+              onChange={(event) => update({ age: event.target.value.replace(/\D/g, "").slice(0, 2) })} value={draft.age ?? ""}
+            />
+            <label className="drawer-label" htmlFor="drawer-about">A sentence about you (optional)</label>
+            <textarea
+              className="drawer-about" id="drawer-about" maxLength={300} rows={3}
+              onChange={(event) => update({ aboutMe: event.target.value })}
+              placeholder="e.g. I study biology in my third semester, I'm tidy and I like cooking."
+              value={draft.aboutMe ?? ""}
+            />
+            <p className="drawer-hint">Landlords like to know who is applying. Flatty’s AI puts this into your application e-mail, in your words.</p>
             <p className="drawer-hint">These answers help Flatty estimate your reply chances and write your application.</p>
             {SUPPORT_QUESTIONS.map(([key, label]) => (
               <div className="drawer-question" key={key}>

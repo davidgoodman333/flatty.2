@@ -55,7 +55,7 @@ _KEY = hashlib.sha256(f"flatty-site-gate:{PASSWORD}".encode()).digest()
 _TESTER_KEY = hashlib.sha256(f"flatty-tester:{PASSWORD}".encode()).digest()
 # What a tester (a tester code, no password) may use: the pages and the API the test needs.
 # Not: accounts, saved homes, scraping, the questionnaire export, /docs.
-TESTER_API = re.compile(r"^/api/(health|sources|match|check-link|generate|translate-title|auth/me|tester/responses"
+TESTER_API = re.compile(r"^/api/(health|sources|match|check-link|generate|translate-title|translate-email|auth/me|tester/responses"
                         r"|listings/.+/check)$")
 DEVELOPER_ONLY_PAGES = ("/docs", "/redoc", "/openapi.json")
 _failures: dict[str, list[float]] = {}

@@ -1,0 +1,648 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flatty Paper Draft</title>
+<style>
+  /* Flatty — final paper, SAI2 Innovation through Generative AI.
+     Edit this file, then run ./build.sh to render flatty-paper.pdf.
+     Open points are marked class="todo" (shown in italics, in brackets). */
+  @page {
+    size: A4;
+    margin: 25mm;
+    @bottom-center { content: counter(page); font: 10pt "Times New Roman", Times, serif; color: #000; }
+  }
+
+  * { box-sizing: border-box; }
+  html, body { background: #ffffff; }
+  body {
+    margin: 0;
+    color: #000000;
+    font-family: "Times New Roman", Times, serif;
+    font-size: 11pt;
+    line-height: 1.4;
+    hyphens: auto;
+  }
+  @media screen { body { max-width: 210mm; margin: 0 auto; padding: 25mm; } }
+  .page-break { break-before: page; }
+
+  h1, h2, h3 { font-weight: bold; margin: 0; break-after: avoid; }
+  h1 { font-size: 17pt; line-height: 1.2; text-align: center; margin: 0 0 12pt; }
+  h2 { font-size: 13pt; margin: 18pt 0 6pt; }
+  h3 { font-size: 11pt; margin: 10pt 0 4pt; }
+  .no { margin-right: 8pt; }
+  p { margin: 0 0 6pt; text-align: justify; }
+  ul, ol { margin: 0 0 6pt; padding-left: 18pt; }
+  li { margin-bottom: 2pt; text-align: justify; }
+  code { font-family: inherit; font-size: inherit; }
+
+  .authors { text-align: center; margin: 0 0 2pt; }
+  .course { text-align: center; margin: 0 0 18pt; font-size: 10pt; }
+  .abstract-label { text-align: center; font-weight: bold; margin: 0 0 4pt; }
+  .abstract { margin: 0 12mm 6pt; }
+  .keywords { margin: 0 12mm; text-align: left; font-size: 10pt; }
+
+  /* Yellow marker for open points: delete the next line before submission. */
+  .todo, .todo-list li { background: #ffff00; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .todo { font-style: italic; }
+  .todo::before { content: "["; }
+  .todo::after { content: "]"; }
+  .todo-list { font-style: italic; }
+  .todo-list li { text-align: left; }
+  p.todo { text-align: left; }
+
+  table { width: 100%; border-collapse: collapse; margin: 8pt 0 3pt; font-size: 10pt; line-height: 1.3; border-top: 1.2pt solid #000; border-bottom: 1.2pt solid #000; break-inside: avoid; }
+  th { text-align: left; font-weight: bold; border-bottom: .6pt solid #000; padding: 3pt 8pt 3pt 0; vertical-align: bottom; }
+  td { padding: 2.5pt 8pt 2.5pt 0; vertical-align: top; }
+  th:last-child, td:last-child { padding-right: 0; }
+  .caption { font-size: 10pt; margin: 3pt 0 10pt; text-align: left; }
+  figure { margin: 10pt 0 0; break-inside: avoid; }
+  figure svg { display: block; width: 100%; height: auto; }
+
+  .refs p { text-align: left; padding-left: 18pt; text-indent: -18pt; margin-bottom: 4pt; }
+  .appendix-title { text-align: center; font-size: 15pt; margin: 0 0 4pt; }
+  .appendix-note { text-align: center; font-size: 10pt; margin: 0 0 6pt; }
+</style>
+</head>
+<body>
+
+<h1>Flatty: Helping International Students Decide Which Flats in Bern Are Worth Applying For</h1>
+<p class="authors">Karlis Kalnakarklis, David Matijevic Goodman, Bozhidar Chobanov and Mahircan Alkan</p>
+<p class="course">Bern University of Applied Sciences (BFH) · SAI2 Innovation through Generative AI<br>Prof. Dr. Thiemo Wambsganss, Prof. Dr. Roman Rietsche · 3 December 2026</p>
+
+<div class="abstract-label">Abstract</div>
+<p class="abstract">International students who come to Bern have to find a flat in a tight market, often from abroad, with listings mostly in German and little idea which landlords will reply. Following the human-centred prompting cycle, we built Flatty, a prototype that brings listings from three sources into one list. It translates their titles, estimates how likely a landlord is to reply and shows why, and warns of scams. A local language model summarises listings in English and drafts application e-mails, and a browser extension offers the same checks on other listing sites. Interviews with five international students showed that high rents and, for some, scams weigh more for them than writing applications. The e-mail is still the part of Flatty that a prompt writes, so it is the part evaluated through the prompting cycle. In a blind comparison of ten pairs, a private landlord found neither version ideal. Flatty's e-mails sounded natural and invented no facts but said too little about the applicant. The e-mails of a general AI chatbot gave more information, which decided the landlord's choice in every pair. However, they were often too formal, dwelt on details that did not matter and always contained invented facts. The landlord's comments give twelve rules for an e-mail between the two. Flatty already asks students for most of the missing facts, such as their name and move-in date, when they set up their profile. The next step is to pass all of them to the prompt and to evaluate the e-mails with a wider range of experts, such as agencies.</p>
+
+<!-- ============================== 1 ============================== -->
+<h2><span class="no">1</span>Introduction</h2>
+<h3>1.1 Motivation</h3>
+<p>International students who come to Bern have to find somewhere to live, often while they are still abroad. The market they enter is tight. On 1 June 2025, only 0.44 % of the flats in the city of Bern were vacant (351 flats), against about 1 % for Switzerland as a whole (Statistik Stadt Bern, 2025; Bundesamt für Statistik, 2025). A Europe-wide survey of exchange students describes the situation as a housing crisis that affects students' well-being and studies (ESU &amp; ESN, 2023). Listings are spread over several platforms and are mostly written in German or French. Students without a Swiss residence permit, phone number, bank account or guarantor may also be at a disadvantage. Many applications go unanswered, so students cannot tell where their effort pays off. At the same time, fake listings exploit the shortage. Reports of fake rental listings to the Federal Office for Cybersecurity nearly doubled within two years, and a typical scam asks for money before any viewing (Imoli &amp; Kohler, 2025).</p>
+<p>Our interviews with five international students show this pressure. All five searched from abroad, and three named the high rents as the hardest part. S01 found a place only about a week before arrival; without one, S01 would have had to give up the semester. S02 sent about 80 applications and got about 4 replies: "So it was just grinding your teeth and going through it." Two of the five came across listings they thought were fake, for example the same apartment photos in about six listings with different locations (Section 7.1).</p>
+<p>From the interviews (Section 7.1), the main need can be summarised as a user story (Wambsganss &amp; Rietsche, 2026, LU9): <em>As an international student who searches from abroad for one semester or year, I want to see which affordable listings near my school are genuine and likely to answer, so that I have a place to live when I arrive.</em></p>
+
+<h3>1.2 Problem–solution fit</h3>
+<p>Flatty supports the search from finding listings to applying. It collects listings from sources that allow it into one list that the student can filter by budget and sort by price, with titles translated into English. For each listing it tells the student how likely the landlord is to reply to <em>them</em>, which facts drive that estimate and which warning signs the listing shows. For a listing the student picks, a local language model writes a short summary in English and drafts an application e-mail in the listing's language, with an English version to read. A browser extension brings these checks to a listing the student has open on Flatfox, Homegate, ImmoScout24 or WG-Zimmer. Table 1 links each pain point to the feature that addresses it.</p>
+<table>
+  <thead><tr><th style="width:32%">Pain point</th><th style="width:34%">Flatty feature</th><th>Evidence from five interviews</th></tr></thead>
+  <tbody>
+    <tr><td>Not knowing which listings are worth applying to</td><td>Reply likelihood per listing, default sort order</td><td>A problem for S02, S03 and S05; card unclear to S04</td></tr>
+    <tr><td>Not knowing why landlords do not reply</td><td>The facts behind the estimate, with their weight</td><td>Rank 1 for S02; a problem for S03 and S05; card unclear to S04</td></tr>
+    <tr><td>Fake listings and deposit scams</td><td>Fraud score with warning signs</td><td>Rank 1 for S01 and S04; rank 4 for S02; no problem for S03 and S05</td></tr>
+    <tr><td>Writing good applications, often in a foreign language</td><td>E-mail draft built from the listing and the student's profile, in the listing's language with an English version</td><td>No problem for four; last (rank 5) for S02</td></tr>
+    <tr><td>Listings spread over many sites</td><td>One list from three sources, with titles in English; a browser extension for listings on other sites</td><td>Rank 2 for S02; no problem for S03, S04 and S05</td></tr>
+    <tr><td>High rents and poor value for money</td><td>Budget filter, sorting by price, a note when a flat is smaller than its rent usually buys</td><td>Hardest part for S01, S03 and S05</td></tr>
+  </tbody>
+</table>
+<p class="caption"><b>Table 1.</b> Pain points, the features that address them and the evidence from the five student interviews (rank 1 = biggest problem; each student's ranking is in Table 11). The first five were assumed in the pitch and shown to the students as cards; the last one came up in the interviews.</p>
+<p>No pain point is the biggest problem for most of the five students. Scams are rank 1 for S01 and S04 but no problem for S03 and S05, and S02 ranks not knowing why landlords do not reply first. Writing applications is the clearest non-problem: four students call it no problem and S02 ranks it last. Most wrote in English, and S03 and S05 only had ChatGPT check their own text. Listings spread over many sites matter only to S02.</p>
+<p>Before they saw the cards, three students named high rents and poor value for money as the hardest part. This was not one of the five cards, so it is added as the last row of Table 1. Flatty addresses it with the search itself rather than with a separate feature. S04's difficulty of trusting a place that cannot be viewed from abroad is closest to the warning signs of the fraud score.</p>
+
+<h3>1.3 Research question and contribution</h3>
+<p><b>RQ:</b> How can a generative-AI assistant help international students in Bern decide which listings to apply for, and apply to them, in a way they understand and trust?</p>
+<p>This paper analyses the problems international students face when looking for a flat in Bern. It presents a working prototype that estimates and explains where a reply is likely, and evaluates it with students and a housing expert.</p>
+
+<!-- ============================== 2 ============================== -->
+<h2><span class="no">2</span>Theoretical background and related work</h2>
+<h3>2.1 Housing search and rental fraud</h3>
+<p>Rental scams follow recurring patterns that can be detected from listing features, but research has focused on platforms removing them (Park et al., 2016).</p>
+
+<h3>2.2 Human-centred design of AI</h3>
+<p>User-centred design involves users throughout an iterative development process (Wambsganss &amp; Rietsche, 2026, LU9). For AI systems, users should also be able to understand how the tool makes its decisions (Wambsganss &amp; Rietsche, 2026, LU8).</p>
+
+<h3>2.3 Prompt engineering</h3>
+<p>Language models can solve a task from an instruction alone (zero-shot), from a few examples (few-shot) or by reasoning step by step (Wambsganss &amp; Rietsche, 2026, LU6 and LU7). The output also depends on the context the model is given (Wambsganss &amp; Rietsche, 2026, LU7). Flatty adds the listing facts and the student's profile automatically; with a general chatbot, the student would have to type them in.</p>
+
+<h3>2.4 Technology acceptance, trust and explainability</h3>
+<p>The course evaluates projects on ease of use and technology acceptance (Wambsganss &amp; Rietsche, 2026, LU1). Usability has to be tested with real users (Wambsganss &amp; Rietsche, 2026, LU9). Users should be able to understand how an AI tool reaches its decisions, so that they can judge how far to trust it (Wambsganss &amp; Rietsche, 2026, LU8).</p>
+
+<h3>2.5 Research gap</h3>
+<p>Some apps already help students choose where to apply. Flat Finder and aptari in Switzerland and ImmoScout24 in Germany score listings against the user's wishes or profile, and aptari also writes the message to the landlord (Flat Finder, 2026; aptari, 2026; ImmoScout24, n.d.). In their public descriptions, however, none combines a reply estimate with its reasons, scam warnings and an application e-mail in one tool, as Flatty does.</p>
+
+<!-- ============================== 3 ============================== -->
+<h2><span class="no">3</span>Derivation of hypotheses</h2>
+<p>The output of a language model depends on the instruction it is given (Wambsganss &amp; Rietsche, 2026, LU6). A prompt with rules for structure, length and the use of facts should therefore produce better applications than a simple chatbot request with the same details (H1). Showing the facts behind the reply estimate explains how Flatty reaches it, so it should raise trust (H2). H3 tests whether students find Flatty useful and easy to use. Finally, the reply model assumes that a landlord is less likely to reply to an applicant who does not speak the listing's language (H4). We test H4 with the expert's rating and not with replies that students received (Section 8.4).</p>
+<table>
+  <thead><tr><th style="width:5%">#</th><th style="width:40%">Hypothesis</th><th style="width:20%">Based on</th><th>Confirmed if</th></tr></thead>
+  <tbody>
+    <tr><td>H1</td><td>Flatty drafts a better application e-mail than a general AI chatbot that gets a simple request and the same details, because Flatty's prompt sets rules for structure, length and the use of facts.</td><td>Wambsganss &amp; Rietsche (2026, LU6)</td><td>In a blind comparison, the expert would reply to Flatty's e-mail in at least 8 of 10 pairs, and Flatty's e-mails invent no facts (Sections 4.4 and 4.6).</td></tr>
+    <tr><td>H2</td><td>Students trust the reply likelihood more after they have seen the facts behind it than when they see only the level.</td><td>Wambsganss &amp; Rietsche (2026, LU8)</td><td>At least 20 percentage points more participants agree or strongly agree that they trust the estimate after seeing the facts than before (Section 4.3).</td></tr>
+    <tr><td>H3</td><td>Students find Flatty useful and easy to use for deciding where to apply.</td><td>Wambsganss &amp; Rietsche (2026, LU1 and LU9)</td><td>Mean perceived usefulness and mean perceived ease of use are both at least 4 on a 5-point scale (Section 4.3).</td></tr>
+    <tr><td>H4</td><td>Landlords are less likely to reply to an applicant who does not speak the listing's language, as the reply model assumes.</td><td>Reply model (Section 6.4)</td><td>The expert rates "does not speak the listing's language" as making a reply less or much less likely (Section 4.4).</td></tr>
+  </tbody>
+</table>
+<p class="caption"><b>Table 2.</b> Hypotheses, their basis and the threshold for confirming them.</p>
+<p class="todo">How H1 to H4 are reported, once the user test is done.</p>
+
+<!-- ============================== 4 ============================== -->
+<h2><span class="no">4</span>Methodology</h2>
+<h3>4.1 Human-centred prompting cycle</h3>
+<p>The project follows the six steps of the human-centred prompting cycle taught in the course (Wambsganss &amp; Rietsche, 2026, LU3): problem understanding, solution understanding, prompt engineering, prompt evaluation, iteration and refinement, and prototype deployment. Table 3 shows how each step was carried out.</p>
+<table>
+  <thead><tr><th style="width:26%">Step</th><th style="width:56%">In Flatty</th><th>Section</th></tr></thead>
+  <tbody>
+    <tr><td>1 Problem understanding</td><td>Interviews with five international students</td><td>Sections 4.2 and 7.1</td></tr>
+    <tr><td>2 Solution understanding</td><td>Expert review of 10 e-mail pairs; the expert's comments give the rules for a good first e-mail</td><td>Sections 4.4 and 7.2</td></tr>
+    <tr><td>3 Prompt engineering</td><td>Zero-shot prompts for e-mail and summary on <code>qwen3:8b</code>; other prompts and models tried in test runs</td><td>Sections 4.5 and 5.3, Appendix A</td></tr>
+    <tr><td>4 Prompt evaluation</td><td>Expert choice in 10 e-mail pairs and a check of the facts in each e-mail; user test with 6 to 8 students</td><td>Sections 4.3, 4.6, 7.2 and 7.3</td></tr>
+    <tr><td>5 Iteration and refinement</td><td>Changes for the next prompt version, derived from the expert review; not yet implemented</td><td>Section 5.4</td></tr>
+    <tr><td>6 Prototype deployment</td><td>Web app with a local back-end</td><td>Section 6</td></tr>
+  </tbody>
+</table>
+<p class="caption"><b>Table 3.</b> Steps of the human-centred prompting cycle.</p>
+
+<h3>4.2 User interviews</h3>
+<p>The interviews carry out step 1 of the cycle. Each is planned for 40 to 60 minutes with one international student who has searched for a flat in Bern, separate from the user test (Section 4.3). The authors, international students themselves, built the first prototype from their own search experience. To keep the answers free of it, Flatty is neither shown nor described. Participants are identified only by a code (S01 to S05). Table 4 shows what we ask; the full guide is in Appendix D.</p>
+<table>
+  <thead><tr><th style="width:18%">Topic</th><th style="width:54%">What we ask</th><th>Used for</th></tr></thead>
+  <tbody>
+    <tr><td>Background</td><td>Origin, time in Switzerland, languages</td><td>Sample (Section 7.1)</td></tr>
+    <tr><td>Search</td><td>Their story and the hardest part</td><td>Pain points (Table 1)</td></tr>
+    <tr><td>Applications</td><td>Rough number, whether most landlords replied, how they wrote them, exact chatbot request</td><td>Sample; baseline for H1</td></tr>
+    <tr><td>Profile</td><td>Swiss permit, phone number, bank account, guarantor, person for viewings, missing documents</td><td>Sample (Section 7.1)</td></tr>
+    <tr><td>Scams</td><td>Fake listings seen and warning signs</td><td>Fraud score (Section 6.5)</td></tr>
+    <tr><td>Choice and trust</td><td>How they chose, their ideal helper, what makes a reply estimate believable</td><td>RQ; background for H2</td></tr>
+    <tr><td>Ranking</td><td>The five pain points, shown only at the end</td><td>Tables 1 and 11</td></tr>
+  </tbody>
+</table>
+<p class="caption"><b>Table 4.</b> Topics of the student interviews.</p>
+<p>The participants are fellow international students from our courses, who agreed to take part. The five interviews were held in person or by video call between 25 November and 2 December 2026 and took between 20 and 56 minutes. The answers are summarised in English, one workbook per student. Table 10 shows each student's situation at the time of the search.</p>
+
+<h3>4.3 User testing</h3>
+<p>The user test carries out step 4 of the cycle. Students try the prototype and answer a questionnaire on trust in the reply estimate (H2) and on usefulness and ease of use (H3).</p>
+<p class="todo">To be done</p>
+
+<h3>4.4 Expert review</h3>
+<p>Step 2 of the cycle asks for ideal solutions from experts. The application e-mail is the part of Flatty that a prompt writes, so steps 2 to 4 evaluate it, even though most students did not see writing as their main problem (Section 7.1). Writing ten e-mails is too much to ask of a busy landlord, so the expert compares pairs of e-mails instead. We use 10 real listings and five student profiles (Table 5). For each listing, Claude Haiku (a general AI chatbot) and Flatty write one e-mail with the same details (Section 4.5). The expert sees the two e-mails as A and B without knowing which is which and says which one they would reply to. Subject lines, notes and signatures are removed before, and both e-mails get the same closing. The choices test H1, and what the expert says about the e-mails describes the ideal first e-mail.</p>
+<p>We do not use only the details of interviewed students. We could interview only fellow international business students at BFH. Apart from coming from different European countries, they are in a very similar situation, so we expected their details to give nearly the same e-mails. The five interviews confirmed this (Table 10). To show the expert a wider range of applicants, the team added three made-up profiles. P1 follows S01 and P2 follows S02; P3 to P5 vary the country, place of study, languages and Swiss facts. Each profile is combined with one listing from a private landlord and one from an agency, chosen at random, and it is also random which e-mail is A and which is B.</p>
+<table>
+  <thead><tr><th style="width:18%">Profile</th><th style="width:12%">Country</th><th style="width:20%">Studies at</th><th style="width:22%">Languages</th><th>Swiss facts</th></tr></thead>
+  <tbody>
+    <tr><td>P1 (follows S01)</td><td>Belgium</td><td>BFH</td><td>Dutch, English</td><td>None</td></tr>
+    <tr><td>P2 (follows S02)</td><td>Sweden</td><td>BFH</td><td>Swedish, English</td><td>Person for viewings</td></tr>
+    <tr><td>P3</td><td>India</td><td>BFH</td><td>Hindi, English</td><td>Residence permit, phone number</td></tr>
+    <tr><td>P4</td><td>Poland</td><td>University of Bern</td><td>Polish, English, German</td><td>Residence permit, phone number, bank account</td></tr>
+    <tr><td>P5</td><td>France</td><td>BFH</td><td>French, English</td><td>Guarantor, person for viewings</td></tr>
+  </tbody>
+</table>
+<p class="caption"><b>Table 5.</b> The five student profiles in the expert review.</p>
+<p>The expert (E01) is a private person from the canton of Bern who rents out two rooms, has chosen a new flatmate three times and receives about five applications per listing. E01 was interviewed on 1 December 2026 and reviewed all 10 pairs. In the same session, E01 explained what makes an application succeed or fail and named scam warning signs. E01 also rated six student facts of the reply model by importance, from 0 to 6. A real estate agent was planned as a second expert but could not be interviewed in time.</p>
+
+<h3>4.5 Prompt engineering</h3>
+<p>All of Flatty's generation runs locally through Ollama, so no listing or student data leaves the student's machine. The current prompts use one system prompt and one user message without examples (zero-shot), temperature 0.2, at most 500 output tokens, and the model's reasoning mode switched off (Appendix B).</p>
+<p>For H1 we take 10 real listings and write the application for each in two ways. Table 6 shows them for one listing, with profile P1 as the example (Table 5).</p>
+<table>
+  <thead><tr><th style="width:24%">Approach</th><th style="width:34%">Input</th><th>Request</th></tr></thead>
+  <tbody>
+    <tr><td>1 Haiku</td><td>Listing and the profile</td><td>"Write an application e-mail in German for this flat.", followed by the details (A.1)</td></tr>
+    <tr><td>2 Flatty</td><td>Listing and the same profile</td><td>Flatty's e-mail prompt (A.2)</td></tr>
+  </tbody>
+</table>
+<p class="caption"><b>Table 6.</b> The two approaches for one listing. The full prompts are in Appendix A.</p>
+<p>Both approaches get the same details: country, place of study, languages and the Swiss facts the student has. Haiku also reads the full text of the listing, while Flatty's prompt gets only its main facts (A.2). Neither gets a name. All 10 listings are in German, so Flatty writes in German by default; for a fair comparison, Haiku is asked for German too. Each Haiku request (model Claude Haiku 5.5) is made in a new session and the first answer is used (Appendix B). The expert judges the two e-mails as one pair per listing (Section 4.4).</p>
+
+<h3>4.6 Prompt evaluation</h3>
+<p>The e-mails from Section 4.5 are evaluated in four ways (Table 7). The expert choice decides H1 together with the invented facts; the other measures show why an e-mail does well or badly.</p>
+<table>
+  <thead><tr><th style="width:20%">Measure</th><th style="width:56%">What is evaluated</th><th>Who</th></tr></thead>
+  <tbody>
+    <tr><td>Expert choice</td><td>In how many of the 10 pairs the expert would reply to Flatty's e-mail, and a rating of the e-mails from 1 to 5</td><td>E01</td></tr>
+    <tr><td>Expert comments</td><td>What the expert finds good or missing in each e-mail, summarised as rules for a good first e-mail</td><td>E01</td></tr>
+    <tr><td>Facts</td><td>Number of the profile's details that are mentioned, invented facts and placeholders</td><td>Authors (four international students)</td></tr>
+    <tr><td><span class="todo">User view</span></td><td><span class="todo">Whether students would send Flatty's e-mail as it is</span></td><td><span class="todo">Students in the user test (Section 4.3)</span></td></tr>
+  </tbody>
+</table>
+<p class="caption"><b>Table 7.</b> How the e-mails are evaluated.</p>
+
+<h3>4.7 Ethics and data protection</h3>
+<p>Before collecting any listings, we read the terms of use and robots.txt of each candidate site. Flatty collects only from Flatfox, the University of Bern Welcome Center housing board and studentlodge.ch; sites whose terms forbid automated reading are disabled, and bot protection is never worked around. The browser extension collects nothing: it reads only the listing the student has open, and only after the student clicks (Section 6.7). Contact persons, phone numbers and e-mail addresses are not stored, listings not seen for 14 days are deleted, and the student's profile is stored on the server only if the student creates an account. Interview data is anonymised and kept out of the code repository (Appendix F).</p>
+
+<h3>4.8 Transparency and reproducibility</h3>
+<p>The complete code is submitted as a ZIP file. The prompts are in Appendix A, the model and its parameters in Appendix B, and the interview guides, e-mails and anonymised results in Appendix D. Flatty's model runs locally with fixed settings, so its e-mails can be generated again. Two things cannot be repeated exactly: listings go offline, and Haiku can change or answer differently.</p>
+
+<!-- ============================== 5 ============================== -->
+<h2><span class="no">5</span>Development process</h2>
+<h3>5.1 Timeline</h3>
+<table>
+  <thead><tr><th style="width:16%">Date</th><th style="width:28%">Step</th><th>What changed and why</th></tr></thead>
+  <tbody>
+    <tr><td>30 Oct 2026</td><td>Legal check of sources</td><td>robots.txt and terms reviewed for ten sites; three enabled</td></tr>
+    <tr><td>13 Nov 2026</td><td>First working prototype</td><td>Front-end, back-end, scraper, risk and reply models, local LLM for e-mails and summaries</td></tr>
+    <tr><td>13 Nov 2026</td><td>Match score removed</td><td>Reply likelihood became the headline and default sort order (Section 5.2)</td></tr>
+    <tr><td>13 Nov 2026</td><td>Reply likelihood display</td><td>Three iterations of how the estimate is shown</td></tr>
+    <tr><td>24 Nov 2026</td><td>Interview design</td><td>Interviews and user test split into separate sessions; the expert compares pairs of e-mails instead of writing e-mails (Sections 4.2 to 4.4)</td></tr>
+    <tr><td>25 Nov to 2 Dec 2026</td><td>Student interviews</td><td>Five interviews held with international students (Section 4.2)</td></tr>
+    <tr><td>1 Dec 2026</td><td>Expert interview</td><td>Interview held with a private person who rents out two rooms (Section 4.4)</td></tr>
+    <tr><td>2 Dec 2026</td><td>Expert results</td><td>Changes for the next e-mail prompt derived from the expert review; not yet implemented (Section 5.4)</td></tr>
+    <tr><td>2 Dec 2026</td><td>Browser extension</td><td>Flatty's checks for the listing a student is viewing on four listing sites (Section 6.7)</td></tr>
+    <tr><td>1 to 3 Dec 2026</td><td>User test</td><td>Students try the prototype and answer a questionnaire (Section 4.3)</td></tr>
+  </tbody>
+</table>
+<p class="caption"><b>Table 8.</b> Main steps and decisions.</p>
+
+<h3>5.2 From a match score to reply likelihood</h3>
+<p>The first prototype ranked listings by a match score (60 % preference fit, 40 % reply likelihood). We removed it because the preference part only repeated what the student had entered. Reply likelihood tells the student something new, so it became the headline and the default sort order.</p>
+
+<h3>5.3 Prompt iterations</h3>
+<p>The e-mail prompt was reworked once before the expert interview: it now asks the model to write in the first person, to use every given fact once and to keep a fixed greeting and viewing request. As Section 7.2 shows, the model did not always use every fact. This is the version the expert reviewed.</p>
+<p>On 30 November 2026, version 1 and six other prompts were run on up to five local models: a bare request, few-shot, two step-by-step variants, and two that add the listing description. With two summary prompts and four temperatures, 1,156 runs were logged. The students in these runs were made up and no person rated the e-mails, so the runs are not part of the evaluation.</p>
+<h3>5.4 Future improvements to the e-mail prompt</h3>
+<p>Version 1 is still the prompt in Flatty. The expert review (Section 7.2) shows what version 2 should change; it has not been built or tested yet:</p>
+<ul>
+  <li>Use every fact the student gives; version 1 dropped the person for viewings and sometimes the country.</li>
+  <li>Give the prompt all the facts Flatty already has: the student's name and e-mail address and the period the home is needed. The period gives the move-in date and the length of stay.</li>
+  <li>Add a few optional questions to the profile: age, phone number, smoking and pets.</li>
+  <li>Mention the Swiss facts as part of the introduction, not as a bare list, and explain a guarantor, for example that one can be provided if needed.</li>
+  <li>Use Swiss terms (Bürge, Aufenthaltsbewilligung) and refer to the listing by its type and area instead of copying its title.</li>
+</ul>
+<p>The ban on inventing facts stays. A longer e-mail should come from the facts the student has already given, not from the model. Version 2 should then be tested with more expert groups, such as agencies, property managers and other private landlords.</p>
+
+<!-- ============================== 6 ============================== -->
+<h2><span class="no">6</span>Technical implementation</h2>
+<h3>6.1 Architecture</h3>
+<p>Flatty consists of a React 19 front-end built with Vite and Tailwind CSS, and a Python back-end built with FastAPI. The front-end calls the back-end through <code>/api</code>. The back-end has four parts. A scraper collects listings from the enabled sources into a SQLite database and refreshes them every 24 hours. Two scoring models built with scikit-learn estimate fraud risk and reply likelihood. A ranking step sorts and explains listings for a student's profile, and a client connects to a language model that runs locally through Ollama. No cloud AI service is used. A browser extension calls the same back-end (Section 6.7). Figure 1 shows the parts of the web app and how data flows between them.</p>
+<figure>
+<svg viewBox="0 0 702 300" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Figure 1: architecture of Flatty" font-family="'Times New Roman', Times, serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0.5 L10,5 L0,9.5 z" fill="#000"/></marker>
+  </defs>
+  <style>
+    .box { fill: #fff; stroke: #000; stroke-width: 1; }
+    .ext { fill: #fff; stroke: #000; stroke-width: 1; stroke-dasharray: 4 3; }
+    .line { fill: none; stroke: #000; stroke-width: 1; }
+    .name { font-size: 14px; text-anchor: middle; font-weight: bold; }
+    .sub { font-size: 12px; text-anchor: middle; }
+    .lab { font-size: 11px; }
+  </style>
+
+  <!-- Front-end -->
+  <rect class="box" x="0.5" y="48" width="95" height="224"/>
+  <text class="name" x="48" y="142">Front-end</text>
+  <text class="sub" x="48" y="160">React 19, Vite,</text>
+  <text class="sub" x="48" y="175">Tailwind CSS</text>
+  <text class="sub" x="48" y="196">in the student's</text>
+  <text class="sub" x="48" y="211">browser</text>
+
+  <!-- Back-end container -->
+  <rect x="165" y="8" width="397" height="284" fill="none" stroke="#000" stroke-width="1"/>
+  <text x="177" y="29" font-size="13" font-weight="bold">Back-end: FastAPI (Python)</text>
+
+  <!-- Row 1: ranking and reply model -->
+  <rect class="box" x="180" y="48" width="110" height="52"/>
+  <text class="name" x="235" y="70">Ranking</text>
+  <text class="sub" x="235" y="88">sorts and explains</text>
+  <rect class="box" x="318" y="48" width="110" height="52"/>
+  <text class="name" x="373" y="70">Reply model</text>
+  <text class="sub" x="373" y="88">16 factors</text>
+
+  <!-- Row 2: storage, risk model, scraper -->
+  <rect class="box" x="180" y="134" width="110" height="52"/>
+  <text class="name" x="235" y="156">SQLite</text>
+  <text class="sub" x="235" y="174">listings and scores</text>
+  <rect class="box" x="318" y="134" width="110" height="52"/>
+  <text class="name" x="373" y="156">Risk model</text>
+  <text class="sub" x="373" y="174">fraud score</text>
+  <rect class="box" x="456" y="134" width="92" height="52"/>
+  <text class="name" x="502" y="156">Scraper</text>
+  <text class="sub" x="502" y="174">every 24 hours</text>
+
+  <!-- Row 3: language model client -->
+  <rect class="box" x="180" y="220" width="110" height="52"/>
+  <text class="name" x="235" y="242">LLM client</text>
+  <text class="sub" x="235" y="260">e-mail, summary</text>
+
+  <!-- Outside the back-end -->
+  <rect class="ext" x="594" y="126" width="107" height="68"/>
+  <text class="name" x="647.5" y="148">Sources</text>
+  <text class="sub" x="647.5" y="165">Flatfox, Uni Bern,</text>
+  <text class="sub" x="647.5" y="181">studentlodge.ch</text>
+  <rect class="box" x="594" y="220" width="107" height="52"/>
+  <text class="name" x="647.5" y="242">Ollama</text>
+  <text class="sub" x="647.5" y="260">qwen3:8b, local</text>
+
+  <!-- Requests from the front-end -->
+  <line class="line" x1="96" y1="74" x2="179" y2="74" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+  <text class="lab" x="131" y="67" text-anchor="middle">/api/match</text>
+  <line class="line" x1="96" y1="246" x2="179" y2="246" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+  <text class="lab" x="131" y="239" text-anchor="middle">/api/generate</text>
+
+  <!-- Data flow inside the back-end -->
+  <line class="line" x1="318" y1="74" x2="291" y2="74" marker-end="url(#arrow)"/>
+  <line class="line" x1="235" y1="134" x2="235" y2="101" marker-end="url(#arrow)"/>
+  <text class="lab" x="229" y="121" text-anchor="end">listings</text>
+  <line class="line" x1="318" y1="160" x2="291" y2="160" marker-end="url(#arrow)"/>
+  <line class="line" x1="456" y1="160" x2="429" y2="160" marker-end="url(#arrow)"/>
+  <line class="line" x1="594" y1="160" x2="549" y2="160" marker-end="url(#arrow)"/>
+  <line class="line" x1="235" y1="220" x2="235" y2="187" marker-end="url(#arrow)"/>
+  <text class="lab" x="243" y="207">landlord's wishes</text>
+
+  <!-- Language model -->
+  <line class="line" x1="291" y1="246" x2="593" y2="246" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+  <text class="lab" x="442" y="239" text-anchor="middle">prompts and answers</text>
+</svg>
+<p class="caption"><b>Figure 1.</b> Architecture of Flatty. Arrows show the direction of data; the dashed box marks the external websites. The scraper's listings are scored by the risk model before they are stored, and the language model reads the landlord's wishes from the listings in the background. Ollama runs on the same machine as the back-end.</p>
+</figure>
+
+<h3>6.2 Where Flatty uses AI</h3>
+<table>
+  <thead><tr><th style="width:18%">Feature</th><th style="width:31%">What the student sees</th><th style="width:31%">How it works</th><th>Language model</th></tr></thead>
+  <tbody>
+    <tr><td>Reply likelihood</td><td>"Reply likely/unlikely" on each card; probability and the facts behind it on the listing page</td><td>Logistic model over 16 yes/no factors with hand-set weights</td><td>No</td></tr>
+    <tr><td>Fraud score</td><td>"Risk 27 %" and the warning signs</td><td>Trained text classifier plus hand-set listing signals</td><td>No</td></tr>
+    <tr><td>Application e-mail</td><td>"Draft an email" button</td><td>Zero-shot prompt to <code>qwen3:8b</code></td><td>Yes</td></tr>
+    <tr><td>Listing summary</td><td>"Make a summary" button</td><td>Zero-shot prompt to <code>qwen3:8b</code></td><td>Yes</td></tr>
+  </tbody>
+</table>
+<p class="caption"><b>Table 9.</b> AI features. Language detection, type of home, reading pasted listings and the commute estimate are fixed rules.</p>
+
+<h3>6.3 Listing data</h3>
+<p>A full run collects about 820 listings: about 730 from Flatfox's public API, 42 from the University of Bern housing board and 24 room offers from studentlodge.ch. Requests are slow and respect robots.txt. Listings that are no longer online are hidden.</p>
+
+<h3>6.4 Reply likelihood</h3>
+<p>The reply model is a logistic model with 16 yes/no factors. Each factor that applies to the listing and the student adds its weight. About the student, a guarantor in Switzerland (+0.6), a Swiss residence permit, phone number or bank account and someone for viewings (+0.3 each) raise the chance. About the listing, the strongest factors are that it mentions students (+0.7), is from a private landlord (+0.6) or is written in a language the student does not speak (−0.7). The strongest of all are the landlord's wishes, read from the description: not looking for students (−1.0) or asking for a language the student does not speak (−1.5).</p>
+<p>The weights encode the team's assumptions; they stay hand-set and are compared with the expert's ratings (Section 7.4). From 50 % the card shows "Reply likely", otherwise "Reply unlikely", and the listing page shows how much each factor contributes. The formula, all weights and an example are in Appendix B (Table B1).</p>
+
+<h3>6.5 Fraud score</h3>
+<p>The fraud score combines two parts. The first judges the text with a logistic regression on character n-grams and red-flag phrases. Asking for a deposit before a viewing, offering no viewing and asking for a risky payment channel weigh most. The second adds hand-set weights for other signals of the listing. A rent far below similar listings, the same text elsewhere, missing photos, description or street address and a private landlord raise the score. A detailed description, five photos or more, a company and a known non-profit provider lower it.</p>
+<p>The score only warns; a listing is hidden only if the student filters by risk. The formulas, all weights and an example are in Appendix B (Table B2).</p>
+
+<h3>6.6 Language-model features</h3>
+<p>The e-mail prompt sets a fixed structure, at most 130 words and a ban on inventing facts. The summary prompt allows at most 90 words and only the given facts (Appendix A).</p>
+
+<h3>6.7 Browser extension</h3>
+<p>A Chrome extension brings Flatty's checks to listing sites that Flatty does not collect from. On a single listing on Flatfox, Homegate, ImmoScout24 or WG-Zimmer, it shows a "Check with Flatty" button. After the student clicks, a side panel shows the English title, the reply likelihood, the scam risk and the landlord's wishes, and can draft the application e-mail. A Flatfox listing is sent to the back-end as its link, and the back-end reads it from Flatfox's public API. The terms of the other three sites forbid automated reading. There, the extension reads the listing's facts and text from the open page and shows them to the student for checking. It then sends only this text, never the link, so Flatty never opens these sites itself.</p>
+
+<!-- ============================== 7 ============================== -->
+<h2><span class="no">7</span>Results</h2>
+<h3>7.1 Problem understanding</h3>
+<p>This section reports the five student interviews (S01 to S05) along the questions of step 1 of the cycle: who the users are, what they want to reach, where they struggle and what they write. Table 10 shows the sample.</p>
+<table>
+  <thead><tr><th style="width:8%">Code</th><th style="width:27%">Background</th><th style="width:22%">Languages</th><th style="width:20%">Search</th><th>Profile facts during the search</th></tr></thead>
+  <tbody>
+    <tr><td>S01</td><td>Exchange student from Belgium, business; in Bern since early September 2026 for one semester</td><td>Fluent in Dutch and English; some French and German</td><td>From abroad, about three weeks; 5 to 6 applications</td><td>No Swiss residence permit, phone number, bank account, guarantor or person for viewings</td></tr>
+    <tr><td>S02</td><td>Exchange student from Sweden, business at BFH; in Bern since late August 2026 for one year</td><td>Fluent in Swedish and English; not fluent in German</td><td>From abroad and later from Bern, April/May to October/November; about 80 applications</td><td>Only a person for viewings; no Swiss residence permit, phone number, bank account or guarantor</td></tr>
+    <tr><td>S03</td><td>Double-degree student from Sweden, business at BFH; in Bern since 8 September 2026 for one year</td><td>Fluent in Swedish and English; Chechen as a first language, not fluent; basic French</td><td>From abroad, 2 to 3 weeks; about 5 applications</td><td>No Swiss residence permit, phone number, bank account, guarantor or person for viewings</td></tr>
+    <tr><td>S04</td><td>Student from Romania who lived in the Netherlands for four years, business; in Bern since September 2026 for one semester</td><td>Fluent in Romanian and English; good Spanish; basic Dutch</td><td>From abroad; no applications, booked a studio directly</td><td>No Swiss phone number or guarantor</td></tr>
+    <tr><td>S05</td><td>Student from the Netherlands on a one-semester minor, business at BFH; in Bern since 31 August 2026</td><td>Fluent in Dutch and English; understands most German</td><td>From abroad, about 2 weeks; 1 application</td><td>No Swiss residence permit, phone number, bank account, guarantor or person for viewings</td></tr>
+  </tbody>
+</table>
+<p class="caption"><b>Table 10.</b> Interview sample.</p>
+<p><b>Users.</b> All five are European business students at BFH who came for one semester or one year and searched from abroad. None is fluent in German. While searching, none of the five had a Swiss phone number or a guarantor, and only S02 had someone in Bern for viewings. None of the four who were asked had a residence permit or a bank account.</p>
+<p><b>Goal.</b> All five wanted a place for the length of their stay, close to school or the city centre, from the day they arrived. All chose mainly by price and distance; four also named facilities or nearby shops, such as laundry, internet, appliances, parking or a gym. Budgets ranged from CHF 1,000 for a room (S02, S03) to CHF 2,000 for a studio (S05).</p>
+<p><b>Search and challenges.</b> Three started from the list of websites the school sent (S01, S03, S05). S04 followed the recommendation of a fellow student: "So we just put, we put all our trust in this recommendation." Four of the five found their place through an organisation rather than a private landlord: a large housing organisation (S01), Studentlodge (S03, and S02 for the first six weeks), City Pop (S04) and Alpenblick Hotel (S05). Only S02 found a room through a private person, as a sublet. Most searches took two to three weeks; S02's lasted from April or May to October or November.</p>
+<p>Asked for the hardest part before seeing the cards, three students named high rents and poor value for money (S01, S03, S05). For S02 it was getting any reply at all, and for S04 trusting a place that could not be viewed from abroad. None wanted to give up: without a place, S01 and S03 could not have done the exchange.</p>
+<p><b>Applications.</b> Most students applied to few places: about 5 or 6 (S01, S03), one (S05) or none, as S04 booked directly. Only S02 applied widely, to about 80 listings, and got 3 to 4 replies; the 20 to 30 sent before moving to the student lodge got none. S03 got 3 replies to about 5 applications, but two landlords on Flatfox then stopped answering. The students could only guess why landlords did not reply: a late application (S01, S02), not the right fit (S01, S03) or another candidate (S04). S02 believed that landlords choose among the first 20 applicants and do not answer the rest. One landlord asked S03 for proof of studying in Bern.</p>
+<p><b>What students write.</b> S02, S03 and S05 wrote their applications in English; S01's parent wrote most of S01's in German. No student asked a chatbot to write an application. S03 and S05 wrote their own and asked ChatGPT only to improve it: "Improve this mail make it more concise and formal" (S03) and "Check the grammar of this email" (S05). S02 sent the same English text to every listing; tailoring each with AI took too much effort, and S02 felt that AI texts can be recognised. Students told landlords about their studies, their length of stay and themselves, for example that they do not smoke and have no pets (S03) or their hobbies and earlier shared flats (S02).</p>
+<p><b>Scams.</b> Two students saw listings they thought were fake: S01 the same photos in about six listings with different locations, S02 unreal photos, prices that make no sense and long texts full of emojis. S03, S04 and S05 saw none; S04 was careful because of stories from the Netherlands. No one was asked for money before a viewing. S02 and S04 paid a deposit to a provider before moving in, which S02 saw as normal, like booking a hotel. To judge a listing, S04 would check detailed photos, who posted it, the location and the view, and whether rent and deposit are plausible. Low prices and copied texts are among the fraud score's signals (Table B2); copied or unreal photos and texts that look AI-written are not.</p>
+<p><b>Choice and trust.</b> All five would still apply if a tool said a reply was unlikely, S02 only under time pressure. S01: "It doesn't hurt to try, I would say." What would make an estimate believable differed. S01 and S03 wanted ratings or reviews of landlords by earlier tenants, and S05 a note that the flat is taken. S02 wanted the number of people who had already applied, because labels such as "likely" felt subjective. Asked for an ideal helper, three named help with German: S01 with the wording of German e-mails, S03 and S05 with communicating with landlords in German. None of the three ranked writing applications as a problem.</p>
+<p><b>Ranking of the pain points.</b> Table 11 shows each student's ranking of the five cards. S02 ranked all five, S01 and S04 only scams, and S03 and S05 only the first two cards, calling the other three no problem. S04 found the first two cards unclear. As missing from the cards, S02 named knowing which neighbourhoods to avoid; the others named nothing.</p>
+<table>
+  <thead><tr><th style="width:50%">Pain point</th><th>S01</th><th>S02</th><th>S03</th><th>S04</th><th>S05</th></tr></thead>
+  <tbody>
+    <tr><td>Not knowing which listings are worth applying to</td><td>n.r.</td><td>3</td><td>5</td><td>unclear</td><td>5</td></tr>
+    <tr><td>Not knowing why landlords do not reply</td><td>n.r.</td><td>1</td><td>4</td><td>unclear</td><td>4</td></tr>
+    <tr><td>Fake listings and deposit scams</td><td>1</td><td>4</td><td>no</td><td>1</td><td>no</td></tr>
+    <tr><td>Writing good applications, often in a foreign language</td><td>no</td><td>5</td><td>no</td><td>no</td><td>no</td></tr>
+    <tr><td>Listings spread over many sites</td><td>n.r.</td><td>2</td><td>no</td><td>no</td><td>no</td></tr>
+  </tbody>
+</table>
+<p class="caption"><b>Table 11.</b> Each student's ranking of the five pain points, shown at the end of the interview (1 = biggest problem; no = no problem; n.r. = not ranked; unclear = the card was unclear to the student).</p>
+<p><b>Implications for Flatty.</b> The application is only one step that Flatty supports. Only S02, who searched the private market for months, experienced the problem the reply estimate addresses most directly: many applications without a reply. The other four applied to few places and found a room through an organisation. The pain point named most often, high rents and poor value for money, is addressed by the search itself. It shows one list from three sources, filtered by budget and sorted by price, with a note when a flat is smaller than its rent usually buys in Bern.</p>
+<p>Flatty also makes listings readable for students who are not fluent in German, which none of the five is. Titles are translated into English, the summary is in English, and the e-mail comes in the listing's language with an English version to read. This makes it easier to look through many German listings, and it is the help with German that three students wished for.</p>
+<p>All five would apply despite a low estimate, so reply likelihood is more useful for sorting than for filtering, which is how Flatty uses it. Students want facts they can check, such as reviews or the number of applicants, rather than a label; this is the background for H2. The reply model's student factors hardly vary in this sample, since none of the five had a guarantor or a Swiss phone number. Proof of studying in Bern, which one landlord asked for, is not a factor (Table B1).</p>
+
+<h3>7.2 Prompt evaluation</h3>
+<p>The expert review evaluates one of Flatty's features, the application e-mail, and the student factors of the reply model (Section 7.4). The other features, such as one list from three sources, titles translated into English, English summaries and scam warnings, are part of the user test (Section 7.3).</p>
+<p><b>Expert choice.</b> E01 preferred Haiku's e-mail in all 10 pairs, so H1 is not confirmed. The choice was not always clear: in pairs 1 and 3, E01 called both e-mails fine. E01 did not rate each e-mail but gave one rating at the end: 2 of 5 for the short e-mails (Flatty's) and 3 to 4 for the long ones (Haiku's). E01 would still reply to the short ones, and answers every application anyway. Flatty's e-mails had about 50 words (37 to 58), Haiku's about 175 (141 to 238).</p>
+<p><b>What E01 said.</b> Without being asked, E01 commented on every pair: what was good and what was missing (Table 12). Missing information weighed more than tone. Flatty's e-mails sounded more natural and less needy than Haiku's, which were often too formal, but they said too little about the person. Some of Flatty's sentences raised doubts. A permit, a bank account and a phone number listed with nothing else read as if the applicant wanted to prove to be "a legit person in Switzerland" (pair 7). The one-line "Zudem lebt ein Garant in der Schweiz" ("a guarantor also lives in Switzerland", pairs 9 and 10) made E01 ask whether the applicant cannot afford the flat. E01 also did not know the word Garant, as Bürge is more common in Switzerland. Haiku's e-mails, in turn, said too much about why the applicant likes the flat. E01 found "Den Balkon mit Nachmittagssonne würde ich sehr geniessen" ("I would really enjoy the balcony with the afternoon sun", pair 7) irrelevant and almost romantic, since the applicant is obviously interested.</p>
+<table>
+  <thead><tr><th style="width:6%">Pair</th><th style="width:15%">Profile, listing</th><th style="width:38%">Flatty's e-mail</th><th>Haiku's e-mail</th></tr></thead>
+  <tbody>
+    <tr><td>1</td><td>P1, agency</td><td>Natural, not needy, but too little about the person</td><td>More information; too formal</td></tr>
+    <tr><td>2</td><td>P1, private</td><td>Important information missing</td><td>All the information needed, e.g. non-smoker, no pets</td></tr>
+    <tr><td>3</td><td>P2, agency</td><td>Not bad, but lacks information</td><td>Too formal; reasons for liking the flat not needed</td></tr>
+    <tr><td>4</td><td>P2, private</td><td>Too short, only basic information</td><td>Everything needed; leave out what the applicant likes about the flat</td></tr>
+    <tr><td>5</td><td>P3, agency</td><td>Less formal, less information</td><td>Pretty formal, more information; the permit is worth mentioning</td></tr>
+    <tr><td>6</td><td>P3, private</td><td>Says there is a Swiss phone number but does not give it</td><td>Contact details, several ways to reach the person</td></tr>
+    <tr><td>7</td><td>P4, private</td><td>Permit, bank account and phone listed bluntly</td><td>Better, despite the sentence about the balcony</td></tr>
+    <tr><td>8</td><td>P4, agency</td><td>No contact details or move-in date; documents not named</td><td>Contact details, move-in date and documents named: seems organised</td></tr>
+    <tr><td>9</td><td>P5, agency</td><td>Guarantor without explanation raises doubts</td><td>Explains studies, origin and more about the person; a little formal</td></tr>
+    <tr><td>10</td><td>P5, private</td><td>Guarantor again; the listing's title sounds unnatural</td><td>Contact details; person for viewings explained nicely; long-term stay</td></tr>
+  </tbody>
+</table>
+<p class="caption"><b>Table 12.</b> What E01 said about the two e-mails of each pair. E01 preferred Haiku's e-mail in every pair; profiles as in Table 5.</p>
+<p><b>Facts.</b> Flatty invented no facts. Every Haiku e-mail added facts about the applicant that the profile did not contain, besides general claims such as being tidy and reliable. Seven claimed a move-in date that suits the applicant, three a wish to stay long-term and two a year of birth. Pair 2 made the applicant single, a non-smoker without pets and a learner of German, and pair 4 claimed an application already sent through the landlord's website. In pair 2, Haiku wrote that the applicant does not smoke and added in the same paragraph "[Falls zutreffend: Ich bin Nichtraucher/in.]" ("if applicable: I am a non-smoker"). Some of what E01 valued was invented, such as no smoking and no pets in pair 2 and the long-term stay in pair 10. For an exchange student who stays one semester, a long-term stay would be false.</p>
+<p>Flatty, however, left out facts it was given. Of the 46 profile details in the ten e-mails, Flatty mentioned 37 and Haiku 45. Although its prompt asks it to use every fact, Flatty dropped the person for viewings in all four e-mails whose profile had one (pairs 3, 4, 9 and 10). It also dropped the country in five (pairs 4, 5, 6, 9 and 10). One of the dropped facts, a person for viewings, is among the three that matter most to E01 (Section 7.4). Flatty also copies the listing's title into the first sentence, so typos, capitals and odd titles end up in the e-mail (pairs 2, 3, 8 and 10).</p>
+<p><b>Rules for a good first e-mail.</b> From the comments and the questions after the pairs, E01's view can be summarised in twelve rules (Table 13). A first e-mail should be structured and tidy but not overly formal, give the basic facts about the person and how to reach them, and leave out details the landlord can ask for later. English is acceptable, since E01 can translate, but an e-mail in the listing's language shows effort. A very badly structured e-mail, or one that does not even give the applicant's name, puts E01 off.</p>
+<table>
+  <thead><tr><th style="width:52%">Rule from E01</th><th>Flatty, version 1</th></tr></thead>
+  <tbody>
+    <tr><td>1 Give your name, age and what you do</td><td>Only what the student studies; the profile has the name, which was left empty in the review, but not the age</td></tr>
+    <tr><td>2 Give your phone number and e-mail address</td><td>Not given; the account has the e-mail address, the phone number is not asked</td></tr>
+    <tr><td>3 Mention the move-in date</td><td>Not mentioned; the profile has it, but the prompt does not get it</td></tr>
+    <tr><td>4 Say how long you want to stay; long-term is preferred</td><td>Not mentioned; as for rule 3</td></tr>
+    <tr><td>5 Mention that you do not smoke and have no pets</td><td>Not mentioned; not asked in the profile</td></tr>
+    <tr><td>6 Offer to come to the viewing in person, or say who comes instead</td><td>Offers a viewing; the person for viewings was dropped</td></tr>
+    <tr><td>7 Leave out why you like the flat</td><td>Followed</td></tr>
+    <tr><td>8 Mention permit, bank account and phone casually, not as a list</td><td>Listed in one sentence</td></tr>
+    <tr><td>9 If you mention a guarantor, explain it</td><td>One sentence without explanation</td></tr>
+    <tr><td>10 Use a proper greeting and closing: structured, not overly formal</td><td>Followed</td></tr>
+    <tr><td>11 Keep it short; give more details only when asked</td><td>Followed, but too little about the person</td></tr>
+    <tr><td>12 No attachments in the first e-mail</td><td>Followed; documents are offered for later</td></tr>
+  </tbody>
+</table>
+<p class="caption"><b>Table 13.</b> E01's rules for a good first e-mail and how Flatty's version 1 meets them. Section 5.4 lists the changes for version 2.</p>
+<h3>7.3 User testing: usability, acceptance and problem–solution fit</h3>
+<p class="todo">SUS score; TAM scores (perceived usefulness, ease of use, intention to use) for H3; trust before and after seeing the facts for H2; task success and time; which pain points from Table 1 Flatty solved for the participants; usability problems found and what was changed.</p>
+<h3>7.4 Model checks</h3>
+<p>The fraud model was trained on 448 examples, of which 28 are scams. All 28 come from 48 examples the team wrote by hand; the other 400 are complete scraped listings assumed to be genuine. Its cross-validated AUC of 1.0 is measured on these hand-written examples and says nothing about real scams.</p>
+<p>E01 named two signs of a scam: a real landlord would never ask for the health insurance number or for bank details in the first e-mail. Neither is a signal of the fraud score (Table B2).</p>
+<p><b>Reply model.</b> E01 rated the six student factors of the reply model; the other ten factors were not asked about. Table 14 compares the ratings with the weights.</p>
+<table>
+  <thead><tr><th style="width:60%">Factor</th><th style="width:15%">Weight</th><th>E01 (0 to 6)</th></tr></thead>
+  <tbody>
+    <tr><td>Swiss residence permit</td><td>+0.3</td><td>6</td></tr>
+    <tr><td>Someone can attend viewings</td><td>+0.3</td><td>5</td></tr>
+    <tr><td>Swiss bank account</td><td>+0.3</td><td>2</td></tr>
+    <tr><td>Swiss phone number</td><td>+0.3</td><td>1</td></tr>
+    <tr><td>Guarantor in Switzerland</td><td>+0.6</td><td>1</td></tr>
+    <tr><td>Written in a language the student does not speak</td><td>−0.7</td><td>Not important</td></tr>
+  </tbody>
+</table>
+<p class="caption"><b>Table 14.</b> Weights of the six factors E01 rated (Table B1) and how important they are to E01 (0 = not important, 6 = very important).</p>
+<p>The order differs from the model's. The guarantor has the highest student weight but hardly matters to E01: a guarantor in Switzerland says nothing about whether the applicant can pay. The residence permit matters most, because without it the applicant may not stay long. Someone for viewings comes next, because E01 wants to meet applicants and did not invite those who offered only a call. A language barrier does not matter, as E01 can translate. E01 also named factors that are not in the model: the move-in date, a long stay, having a job and some life experience. Students are good tenants for E01, because they educate themselves. One private person who rents rooms is not enough to change the weights, so they stay as they are (Section 8.4).</p>
+
+<!-- ============================== 8 ============================== -->
+<h2><span class="no">8</span>Discussion</h2>
+<h3>8.1 Central results in the light of the literature</h3>
+<p><b>H1</b> is not confirmed. Flatty's rules for structure, length and the use of facts shaped the output as intended (Wambsganss &amp; Rietsche, 2026, LU6). Its e-mails were tidy, kept the structure and invented nothing, while every Haiku e-mail contained made-up facts about the applicant. But the rules and the few facts the prompt received together made the e-mails too short, and the dropped facts made them shorter still. E01 preferred more information even where part of it was invented, which a student who sent Haiku's e-mail could not back up at the viewing. The e-mail E01 wants lies between the two: as honest and tidy as Flatty's, as complete as Haiku's, and without reasons for liking the flat. Section 5.4 lists the changes this needs.</p>
+<p><b>H4</b> is not confirmed: for E01, a language barrier does not matter. One private landlord is not enough to change the reply model (Section 7.4). An e-mail in the listing's language still shows effort, and this is what Flatty gives students who do not speak it: the e-mail in the listing's language with an English version to read.</p>
+<p class="todo">H2, H3 and the answer to the RQ after the user test.</p>
+<h3>8.2 Contributions and implications for theory</h3>
+<p><b>Prompting.</b> The instruction shapes the output (Wambsganss &amp; Rietsche, 2026, LU6), but the facts in the context limit it. Flatty's rule against inventing facts worked: none of its e-mails contained a made-up fact, while every e-mail from the general chatbot did. With only a few facts in the prompt, the same rule made the e-mails too short to convince the expert. A prompt that writes on behalf of a person should therefore be evaluated together with the input it gets, and the facts in its output checked against that input. A reader who does not know the applicant cannot tell invented facts from real ones, and the expert even valued some of the invented ones.</p>
+<p><b>Human-centred AI.</b> Involving users and an expert during development, as taught in the course (Wambsganss &amp; Rietsche, 2026, LU3 and LU9), changed what the team thought mattered. The students put high rents and scams before writing applications, and the expert named requirements the team had not foreseen, such as contact details, the move-in date and how to mention a guarantor. Comparing pairs of e-mails is a way to get this knowledge from a busy expert without asking for written examples.</p>
+<p><b>Acceptance of AI advice.</b> All five students would apply despite a low reply estimate, so they would use it to sort listings rather than to decide. The expert's ratings differ from several of the reply model's hand-set weights. This supports showing the factors and their weights openly, so that users can judge the advice instead of trusting a label (Wambsganss &amp; Rietsche, 2026, LU8). <span class="todo">Add whether the user test supports this (H2, H3).</span></p>
+<h3>8.3 Implications for practice</h3>
+<p><b>For designers of AI tools for newcomers.</b> Four lessons follow from this project. First, a language model should not fill the gaps in what the user has told it. The tool should pass on everything the user has already given and ask only for what is still missing. Second, local conventions matter, such as Swiss terms like Bürge and Aufenthaltsbewilligung and a tone that is structured but not overly formal. Third, writing in the recipient's language with a translation for the user helps both sides: the landlord sees effort, and the student knows what is sent. Fourth, the application is only one step. The students' biggest problems were high rents and, for some, scams, so a tool should support the whole search and not only the writing.</p>
+<p><b>Running Flatty for real.</b> Flatty would need written permission from Flatfox and the University of Bern Welcome Center to collect their listings, and agreements with the larger platforms, whose terms forbid automated reading (Appendix F). It would also need a privacy notice under the revised FADP, a fraud score tested on real scams and a reply model checked against real replies. Running the language model locally keeps student data private but needs a capable computer; a hosted model would need a data processing agreement.</p>
+<h3>8.4 Limitations and future work</h3>
+<ul>
+  <li><b>Assumed weights.</b> The reply model's weights encode the team's assumptions; the expert's ratings check only six of them, and only roughly. They are not fitted to real replies, because students' past applications were too old and scattered to collect reliably.</li>
+  <li><b>Synthetic scams.</b> All scam examples were written by the team; the fraud score has not been tested on real scams.</li>
+  <li><b>Few sources.</b> Only three sources are collected, because the terms of the larger platforms forbid automated reading, so the listings are not representative of the Bern market. The browser extension lets students check single listings from Homegate, ImmoScout24 and WG-Zimmer, but these are not part of the list.</li>
+  <li><b>Small local model.</b> An 8-billion-parameter model on a laptop protects privacy but may write worse e-mails than larger hosted models.</li>
+  <li><b>Prototype before interviews.</b> The first prototype was built from the authors' own experience as international students before the interviews, which may have shaped what we asked and what participants noticed.</li>
+  <li><b>Expert opinion for H4.</b> The expert states how a language barrier affects the decision; this is not observed behaviour.</li>
+  <li><b>Interview data.</b> A parent did most of S01's search and S04 booked directly without applying, so some answers are second-hand or hypothetical. Only S02 ranked all five pain points, and the interviewer named scams first before S04 ranked them. The numbers of applications and replies are the students' estimates.</li>
+  <li><b>One expert who rents rooms.</b> E01 rents out two rooms and chooses flatmates, while the 10 listings are whole flats from private landlords and agencies; criteria such as meeting applicants in person may weigh differently for an agency.</li>
+  <li><b>Chatbot baseline.</b> No interviewed student asked a chatbot to write an application; two only asked it to improve their own. The baseline request for H1 (Section 4.5) is therefore the team's choice.</li>
+  <li><b>Similar interviewees, made-up profiles.</b> The five interviewed students are European business students at BFH in a similar situation. Four found a place through an organisation, so a long search on the private market is seen mainly through S02. Three of the five profiles in the expert review are made up by the team and may not represent other students in Bern.</li>
+  <li><b>Small samples.</b> Five interviewed students and one expert; all results are descriptive.</li>
+</ul>
+
+<!-- ============================== 9 ============================== -->
+<h2><span class="no">9</span>Conclusion</h2>
+<p>We built Flatty, a prototype that helps international students in Bern decide which flats to apply for. It brings listings from three sources into one list, translates their titles, estimates how likely a landlord is to reply and warns of scams. A local language model summarises listings in English and drafts application e-mails, and a browser extension offers the same checks on other listing sites. Interviews with five students showed that high rents and, for some, scams weigh more for them than writing applications. In a blind comparison, a private landlord found neither version ideal. Flatty's e-mails were natural and honest but too short. A general chatbot's e-mails were chosen in all ten pairs for their information, but were often too formal, dwelt on irrelevant details and contained invented facts. The landlord's comments give the rules for an e-mail between the two. <span class="todo">One sentence on the user test.</span> Next, the new prompt should be evaluated with more experts of different kinds, such as agencies, property managers and other private landlords. Before Flatty is used outside this course, the legal basis for collecting listings should be settled through agreements with the platforms.</p>
+
+<h2>References</h2>
+<div class="refs">
+  <p>aptari. (2026). <em>For renters</em>. Retrieved December 1, 2026, from https://aptari.ai/tenants/en</p>
+  <p>Bundesamt für Statistik. (2025). <em>Leerwohnungszählung 2025</em> [Press release, 9 September 2025]. Federal Statistical Office.</p>
+  <p>ESU &amp; ESN. (2023). <em>International student housing: How are exchange students in Europe navigating the housing crisis?</em> European Students' Union and Erasmus Student Network.</p>
+  <p>Flat Finder. (2026). <em>Flat Finder</em>. Retrieved December 1, 2026, from https://flat-finder.ch/</p>
+  <p>ImmoScout24. (n.d.). <em>Wunschkandidat werden</em>. Retrieved December 1, 2026, from https://www.immobilienscout24.de/suchen-finden-einziehen/bewerben.html</p>
+  <p>Imoli, I., &amp; Kohler, F. (2025, September 2). Erfundene Traumwohnungen – Angelockt und abgezockt: So erkennen Sie Fake-Inserate im Netz. <em>SRF News</em>. https://www.srf.ch/news/gesellschaft/erfundene-traumwohnungen-angelockt-und-abgezockt-so-erkennen-sie-fake-inserate-im-netz</p>
+  <p>Park, Y., McCoy, D., &amp; Shi, E. (2016). Understanding Craigslist rental scams. In <em>Financial Cryptography and Data Security (FC 2016)</em> (pp. 3–21). Springer. https://doi.org/10.1007/978-3-662-54970-4_1</p>
+  <p>Statistik Stadt Bern. (2025). <em>Zählung der leer stehenden Wohnungen in der Stadt Bern am 1. Juni 2025</em>. Stadt Bern.</p>
+  <p>Wambsganss, T., &amp; Rietsche, R. (2026). <em>Innovation through generative AI</em> [Lecture slides, LU1, LU3 and LU6 to LU9]. SAI2, Bern University of Applied Sciences.</p>
+</div>
+
+<!-- ============================== APPENDIX ============================== -->
+<div class="page-break"></div>
+<h2 class="appendix-title">Appendix</h2>
+
+<h2><span class="no">A</span>Prompts and their evolution</h2>
+<p>A.1 and A.2 follow the two approaches in Table 6, for one listing with profile P1 as the example.</p>
+<h3>A.1 Approach 1: Haiku</h3>
+<p>Write an application e-mail in German for this flat.</p>
+<p>[Text of the listing]</p>
+<p>About me: I'm from Belgium and study at the Bern University of Applied Sciences (BFH). I speak Dutch and English.</p>
+<h3>A.2 Approach 2: Flatty</h3>
+<p>Flatty sends a system prompt and a user message to <code>qwen3:8b</code>, without examples (zero-shot, Appendix B).</p>
+<p><b>Details of profile P1:</b> Belgium; studies at BFH; Dutch and English; no Swiss residence permit, phone number, bank account, guarantor or person for viewings.</p>
+<p><b>User message:</b> Listing: title, area, rent, size, available from and language of the listing. Applicant: From: Belgium. Studies at: Berner Fachhochschule (BFH). Languages: Dutch and English. Flatty adds one line for each Swiss fact the student has; P1 has none. Type of home, area and budget are only used for the search.</p>
+<p>The description of the listing is not sent to Flatty's model.</p>
+<p><b>System prompt, version 1</b> (25 November 2026, German e-mail; the version the expert reviewed):</p>
+<p>You write short, polite rental application e-mails for international students in Bern, Switzerland. The applicant sends the e-mail themselves, so write it in the first person ('I'), never about the applicant in the third person, and never guess the applicant's gender. Write in German (Swiss Standard German: write 'ss', never 'ß'; address the landlord formally with 'Sie'). Structure: the greeting 'Guten Tag'; one sentence saying you are interested in this specific listing (name its title and area); one to three sentences introducing the applicant that state the applicant facts and nothing else, beginning with their name; then exactly this sentence as its own paragraph: 'Gerne komme ich für eine Besichtigung vorbei und sende Ihnen meine Unterlagen.'; then the closing line 'Freundliche Grüsse'. Write nothing after the closing line: no name, no signature. Use every applicant fact once. If there are only a few facts, keep the e-mail short: never add wishes, preferences, flatmates, hobbies, language skills or anything else that is not in the facts. Never invent documents, income, names, dates or facts, and do not suggest a day or time for the viewing. Write 'Ich studiere an …', never 'Student' or 'Studentin'. No subject line, no placeholders in brackets. Put an empty line between the greeting, each paragraph and the closing. Maximum 130 words. Plain text.</p>
+<p><b>System prompt, version 0</b> (13 November 2026, German e-mail; the first version):</p>
+<p>You write short, polite rental application e-mails for international students in Bern, Switzerland. Write in German (Swiss Standard German: write 'ss', never 'ß'). Structure: greeting; one sentence saying you are interested in this specific listing (name its title and area); two or three sentences introducing the applicant using only the applicant facts; one sentence asking for a viewing and offering to send documents; a closing such as 'Kind regards' with no name after it. Never invent documents, income, names, dates or facts. No subject line, no placeholders in brackets. Maximum 130 words. Plain text.</p>
+<p><b>Changes from version 0 to 1:</b> first person and no guessed gender; the instruction to use every fact once and add nothing; fixed greeting, viewing sentence and closing, with the name added by the app; formal "Sie". English e-mails use the same prompt with English fixed sentences.</p>
+<h3>A.3 Listing summary</h3>
+<p>The summary is not part of the comparison. Its system prompt is unchanged since 13 November 2026:</p>
+<p>You summarise apartment listings for international students in Bern. English, plain text, at most 90 words. Use only the facts given. Mention warning signs if there are any.</p>
+<p>Only its input changed: at first it received the match score and the reasons for it, since 13 November the reply level, what affects it and the comparison with the student's preferences.</p>
+
+<h2><span class="no">B</span>Model and prompt parameters</h2>
+<table>
+  <thead><tr><th style="width:32%">Setting</th><th>Value</th></tr></thead>
+  <tbody>
+    <tr><td>Model</td><td><code>qwen3:8b</code> through Ollama, running locally (about 5 GB); set with <code>FLATTY_OLLAMA_MODEL</code></td></tr>
+    <tr><td>Endpoint</td><td><code>http://127.0.0.1:11434/api/chat</code>, non-streaming</td></tr>
+    <tr><td>Temperature</td><td>0.2</td></tr>
+    <tr><td>Maximum output</td><td>500 tokens (<code>num_predict</code>)</td></tr>
+    <tr><td>Reasoning mode</td><td>Off (<code>think: false</code>); any <code>&lt;think&gt;</code> block is also removed</td></tr>
+    <tr><td>Technique</td><td>One system prompt, one user message, no examples (zero-shot)</td></tr>
+    <tr><td>Post-processing</td><td>Lines that are only a bracketed placeholder such as [Name] are removed; "ß" becomes "ss" in German e-mails</td></tr>
+    <tr><td>Fallback</td><td>Fixed template if Ollama is not running; the app shows which engine wrote the text</td></tr>
+  </tbody>
+</table>
+<p>The table describes Flatty's model. Haiku (<code>claude-haiku-5-5</code>) was used through the Claude Code command line (version 2.1.311) on 1 December 2026. Each e-mail had a new session with no tools, no project files, default settings and the system prompt "You are a helpful assistant."</p>
+<p><b>Reply likelihood.</b> A factor counts when it applies to the listing and the student. Its weight (Table B1) is added to a start value of −0.6, and the sum <i>z</i> is turned into a probability:</p>
+<p style="text-align:center"><i>z</i> = −0.6 + sum of the weights that apply &nbsp;&nbsp;&nbsp;&nbsp; <i>P</i>(reply) = 1 / (1 + e<sup>−<i>z</i></sup>)</p>
+<table>
+  <thead><tr><th style="width:20%">About</th><th style="width:62%">Factor</th><th>Weight</th></tr></thead>
+  <tbody>
+    <tr><td>Student</td><td>Guarantor in Switzerland</td><td>+0.6</td></tr>
+    <tr><td></td><td>Swiss residence permit</td><td>+0.3</td></tr>
+    <tr><td></td><td>Swiss phone number</td><td>+0.3</td></tr>
+    <tr><td></td><td>Swiss bank account</td><td>+0.3</td></tr>
+    <tr><td></td><td>Someone can attend viewings</td><td>+0.3</td></tr>
+    <tr><td>Listing</td><td>Mentions students</td><td>+0.7</td></tr>
+    <tr><td></td><td>Private landlord</td><td>+0.6</td></tr>
+    <tr><td></td><td>Temporary stay or sublet</td><td>+0.4</td></tr>
+    <tr><td></td><td>Free in the period the student needs</td><td>+0.3</td></tr>
+    <tr><td></td><td>Rent above 120 % of similar listings</td><td>+0.3</td></tr>
+    <tr><td></td><td>Rent below 85 % of similar listings</td><td>−0.3</td></tr>
+    <tr><td></td><td>Long-term only (a year or more)</td><td>−0.3</td></tr>
+    <tr><td></td><td>Written in a language the student does not speak</td><td>−0.7</td></tr>
+    <tr><td>Landlord's wishes</td><td>Asks for a language the student speaks</td><td>+0.5</td></tr>
+    <tr><td></td><td>Not looking for students</td><td>−1.0</td></tr>
+    <tr><td></td><td>Asks for a language the student does not speak</td><td>−1.5</td></tr>
+  </tbody>
+</table>
+<p class="caption"><b>Table B1.</b> Factors and weights of the reply model. The landlord's wishes are read from the description by the language model.</p>
+<p>From 50 % the card shows "Reply likely", otherwise "Reply unlikely". Example: a listing mentions students (+0.7), is private (+0.6), is free in the right period (+0.3) and cheap for the area (−0.3). Then <i>z</i> = −0.6 + 1.3 = 0.7 and <i>P</i> = 67 %. The listing page shows each factor's share of all weights that apply, without the sign: for "mentions students" 0.7 / 1.9 = 37 %.</p>
+<p><b>Fraud score.</b> The text model gives a probability <i>p</i> that the text is a scam. A short text without red flags says little, so <i>p</i> is pulled towards the base rate of 6 %. The weights of the signals that apply (Table B2) are then added in log-odds:</p>
+<p style="text-align:center"><i>p</i><sub>text</sub> = <i>e</i> · <i>p</i> + (1 − <i>e</i>) · 0.06 &nbsp;&nbsp;&nbsp;&nbsp; <i>e</i> = length / 300, at most 1; with a red-flag phrase always 1</p>
+<p style="text-align:center"><i>z</i> = ln(<i>p</i><sub>text</sub> / (1 − <i>p</i><sub>text</sub>)) + sum of the signal weights &nbsp;&nbsp;&nbsp;&nbsp; <i>P</i>(scam) = 1 / (1 + e<sup>−<i>z</i></sup>)</p>
+<table>
+  <thead><tr><th style="width:20%">About</th><th style="width:62%">Signal</th><th>Weight</th></tr></thead>
+  <tbody>
+    <tr><td>Text (learned)</td><td>Asks for a deposit or payment before a viewing</td><td>+3.0</td></tr>
+    <tr><td></td><td>No viewing offered or the owner is abroad</td><td>+4.3</td></tr>
+    <tr><td></td><td>Risky payment channel (e.g. Western Union, gift card)</td><td>+4.1</td></tr>
+    <tr><td></td><td>Pushes contact off the platform (e.g. WhatsApp)</td><td>+2.2</td></tr>
+    <tr><td></td><td>Time pressure</td><td>+0.5</td></tr>
+    <tr><td>Listing (hand-set)</td><td>Rent below 50 % of similar listings</td><td>+1.0</td></tr>
+    <tr><td></td><td>Rent from 50 % to below 65 % of similar listings</td><td>+0.6</td></tr>
+    <tr><td></td><td>Same text as a listing elsewhere or at another rent (private only)</td><td>+1.0</td></tr>
+    <tr><td></td><td>No photos (Flatfox only)</td><td>+0.6</td></tr>
+    <tr><td></td><td>Only one photo (Flatfox only)</td><td>+0.6</td></tr>
+    <tr><td></td><td>No description (under 40 characters)</td><td>+0.5</td></tr>
+    <tr><td></td><td>No street address (Flatfox only)</td><td>+0.3</td></tr>
+    <tr><td></td><td>Short description (40 to 199 characters)</td><td>+0.2</td></tr>
+    <tr><td></td><td>Private landlord</td><td>+0.2</td></tr>
+    <tr><td></td><td>Detailed description (600 characters or more)</td><td>−0.5</td></tr>
+    <tr><td></td><td>Five photos or more (Flatfox only)</td><td>−0.5</td></tr>
+    <tr><td></td><td>Listed by a company</td><td>−0.7</td></tr>
+    <tr><td></td><td>Known non-profit provider (studentlodge)</td><td>−2.0</td></tr>
+  </tbody>
+</table>
+<p class="caption"><b>Table B2.</b> Signals and weights of the fraud score. The text weights were learned together with the n-grams from 448 examples (Section 7.4) and already count inside <i>p</i>; the listing weights are added to <i>z</i>.</p>
+<p>Example: a private listing without a description, photos or street address at 55 % of the usual rent. It gets private landlord (+0.2), no description (+0.5), no photos (+0.6), no street address (+0.3) and 55 % of the usual rent (+0.6). There is no text, so <i>p</i><sub>text</sub> = 6 %, <i>z</i> = −2.75 + 2.2 = −0.55 and <i>P</i> = 37 %.</p>
+
+<h2><span class="no">C</span>Code</h2>
+<p>The full code is in the submitted ZIP file. The e-mail and summary prompts are in <code>backend/app/llm.py</code>, the hand-set weights of both models in <code>backend/rules.toml</code>, the sources in <code>backend/app/scraper/sources.py</code> and the browser extension in <code>extension/</code>.</p>
+
+<h2><span class="no">D</span>Data and supporting materials</h2>
+<p>The following Excel files are in the submitted ZIP file:</p>
+<ul>
+  <li><b>Flatty_Interviews.xlsx:</b> the guides for the student interviews, the expert interviews and the user test (one sheet each).</li>
+  <li><b>Completed interviews:</b> the anonymised answers, one file per participant (S01 to S05, E01).</li>
+  <li><b>E-mails:</b> the 10 listings and the two e-mails for each.</li>
+  <li><b>User test:</b> the anonymised results.</li>
+</ul>
+
+<h2><span class="no">E</span>Interaction video</h2>
+<p class="todo">At most 3 minutes: student profile, ranked list, a listing with reply likelihood and warning signs, an e-mail draft. Link: [link]</p>
+
+<h2><span class="no">F</span>Source and legal assessment</h2>
+<table>
+  <thead><tr><th style="width:26%">Source</th><th style="width:14%">Decision</th><th>Reason</th></tr></thead>
+  <tbody>
+    <tr><td>Flatfox</td><td>Enabled</td><td>robots.txt allows listings; terms do not forbid automated access. Public JSON API at a low rate; facts only, linked back.</td></tr>
+    <tr><td>Uni Bern Welcome Center</td><td>Enabled</td><td>Academic, non-commercial use allowed; hosts' contact data removed before saving.</td></tr>
+    <tr><td>studentlodge.ch</td><td>Enabled</td><td>No restriction on using the website; one request per run.</td></tr>
+    <tr><td>Homegate, ImmoScout24</td><td>Disabled</td><td>Terms forbid systematic reading (scraping).</td></tr>
+    <tr><td>WG-Zimmer</td><td>Disabled</td><td>Terms forbid automated reuse without consent.</td></tr>
+    <tr><td>HousingAnywhere</td><td>Disabled</td><td>Terms forbid crawlers and automated collection.</td></tr>
+    <tr><td>newhome, students.ch</td><td>Disabled</td><td>Bot protection; Flatty never works around it.</td></tr>
+  </tbody>
+</table>
+<p class="caption"><b>Table F1.</b> Summary of backend/LEGAL.md, checked 30 Oct 2026. The team's own assessment, not legal advice.</p>
+
+<h2><span class="no">G</span>Use of generative AI in this work</h2>
+<p>We used Claude Opus 5.5 (Anthropic) through Claude Code to generate the code of the Flatty prototype and to draft this report. We used Claude Haiku 5.5 for the comparison e-mails (Section 4.5) and Gemini (Google) for research.</p>
+
+</body>
+</html>

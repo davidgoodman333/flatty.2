@@ -204,7 +204,7 @@ export default function HowItWorks({ ctaLabel, levelOnly = false, onStart }: Pro
             <span className="tree-number">07</span>
             <span className="tree-card-icon"><Icon name="mail" size={21} /></span>
             <h3>Write to the landlord</h3>
-            <p>Flatty drafts your application e-mail in English and German, and a short summary of the listing.</p>
+            <p>Flatty drafts your application e-mail in English and German. Tick what's true about you, and it's added to both.</p>
             <div className="tree-demo demo-email" aria-hidden="true">
               <div className="demo-switch">
                 {EMAILS.map((item) => <span className={item.key === email.key ? "on" : ""} key={item.key}>{item.label}</span>)}
