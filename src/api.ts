@@ -98,6 +98,9 @@ export type Profile = {
   hasSwissBank: string;
   hasResidencePermit: string;
   apartmentTypes: string[];
+  /** When the home is needed (ISO dates; the same as the date filter). Until empty = open-ended. */
+  neededFrom?: string;
+  neededUntil?: string;
 };
 
 export type MatchResult = {
@@ -154,9 +157,14 @@ const post = <T,>(path: string, body: unknown) => request<T>("POST", path, body)
 // Accounts -----------------------------------------------------------------------------
 
 export type Account = { email: string; profile: Profile | null; filters: Filters | null; sort: SortKey | null };
+/** User test (backend/app/tester_codes.py): the participant number (given on entry) and the group from the entrance code.
+ * A sees the facts behind the reply estimate, B only the level. */
+export type Tester = { id: string; group: "A" | "B" };
 /** `private`: a private test, where everything needs a log-in. `siteGate`: the site is behind the developer
- * password. `available`: the back-end is running. */
-export type Session = { user: Account | null; private: boolean; inviteRequired: boolean; siteGate?: boolean; available: boolean };
+ * password. `tester`: someone in the user test. `available`: the back-end is running. */
+export type Session = {
+  user: Account | null; private: boolean; inviteRequired: boolean; siteGate?: boolean; tester?: Tester | null; available: boolean;
+};
 export type SavedItem = { listing: Apartment; savedAt: string; available: boolean | null };
 
 type SessionResponse = Omit<Session, "available">;
@@ -200,6 +208,16 @@ export async function saveListing(listing: Apartment): Promise<void> {
 
 export async function unsaveListing(id: string): Promise<void> {
   await request("DELETE", `/saved?id=${encodeURIComponent(id)}`);
+}
+
+// User test --------------------------------------------------------------------------
+
+/** The questionnaire behind the "Feedback" button (src/Feedback.tsx, checked and scored in backend/app/user_test.py).
+ * likert: statement -> 1-5; choices: e.g. email_send -> "maybe". */
+export type FeedbackAnswers = { likert: Record<string, number>; choices: Record<string, string>; emailComment: string; comment: string };
+
+export async function sendFeedback(answers: FeedbackAnswers): Promise<void> {
+  await post("/tester/responses", answers);
 }
 
 export const PAGE_SIZE = 30;
@@ -250,6 +268,13 @@ export type EmailLanguage = "English" | "German";
 /** `language` only matters for e-mails; without it the back-end picks the listing's language. */
 export async function generateText(kind: "email" | "summary", listing: Apartment, profile: Profile, language?: EmailLanguage) {
   return post<{ text: string; engine: string }>("/generate", { kind, listing, profile, language });
+}
+
+/** The student's edited e-mail in the other language. Throws an ApiError (`ai_offline`) if the local AI isn't running. */
+export async function translateEmail(text: string, source: EmailLanguage, target: EmailLanguage, listing: Apartment) {
+  return post<{ text: string; engine: string; language: EmailLanguage }>("/translate-email", {
+    text, source, target, listing: { title: listing.title, originalTitle: listing.originalTitle },
+  });
 }
 
 export async function translateTitle(title: string): Promise<{ title: string; originalTitle: string; engine: string }> {

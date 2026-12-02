@@ -5,6 +5,9 @@ import re
 from statistics import median
 
 from ..config import MODEL_DIR
+from datetime import date
+
+from ..dates import NOW, rental_period
 from ..rules import REPLY, RISK, require
 from ..kinds import is_room
 from ..text import detect_language, mentions_students, red_flags
@@ -175,13 +178,36 @@ def risk_signals(listing: dict, market: dict, duplicates: set[str] = frozenset()
 # --- Quality / reply likelihood -------------------------------------------------------
 
 QUALITY_FEATURES = [
-    "private_landlord", "mentions_students", "shared_flat", "furnished_or_temporary", "cheap_for_market",
+    "private_landlord", "mentions_students", "temporary", "long_term", "time_period_fits", "cheap_for_market",
     "expensive_for_market", "language_barrier", "has_permit", "has_swiss_phone", "has_swiss_bank",
     "has_guarantor", "has_viewing_person",
     # From the wishes the local LLM read in the listing (app/wishes.py): 1 if required, 0.6 if preferred.
     "language_wish_unmet", "language_wish_met", "not_for_students",
 ]
 require(REPLY["factors"], QUALITY_FEATURES, "reply.factors")
+
+LONG_TERM = re.compile("|".join(f"(?:{p})" for p in REPLY["factors"]["long_term"]["phrases"]), re.IGNORECASE)
+
+
+def says_long_term(listing: dict) -> bool:
+    """Only an explicit statement counts; a listing that says nothing about the period is not long-term."""
+    if listing.get("is_temporary"):
+        return False
+    return bool(LONG_TERM.search(f"{listing_text(listing)}\n{listing.get('available_text') or ''}"))
+
+
+def period_fits(listing: dict, profile: dict) -> bool:
+    """True only if the listing's KNOWN dates cover the student's period (asked in the setup).
+    Unknown dates, or no dates from the student, don't count."""
+    needed_from, needed_until = profile.get("neededFrom") or None, profile.get("neededUntil") or None
+    if not needed_from:
+        return False
+    available_from, available_until = rental_period(listing.get("moving_date"), listing.get("available_text"))
+    if not available_from and NOW.search(listing.get("available_text") or ""):
+        available_from = date.today().isoformat()  # "immediately"
+    if not available_from or available_from > needed_from:
+        return False
+    return not (available_until and available_until < (needed_until or needed_from))
 
 
 def yes(value) -> float:
@@ -199,8 +225,9 @@ def quality_features(listing: dict, profile: dict, market: dict) -> dict[str, fl
     return {
         "private_landlord": float(bool(listing.get("is_private"))),
         "mentions_students": students,
-        "shared_flat": float(is_shared(listing)),
-        "furnished_or_temporary": float(bool(listing.get("is_furnished") or listing.get("is_temporary"))),
+        "temporary": float(bool(listing.get("is_temporary"))),
+        "long_term": float(says_long_term(listing)),
+        "time_period_fits": float(period_fits(listing, profile)),
         "cheap_for_market": float(ratio < REPLY["cheap_below"]),
         "expensive_for_market": float(ratio > REPLY["expensive_above"]),
         "language_barrier": float(language not in ("Unknown", "English") and language not in speaks),

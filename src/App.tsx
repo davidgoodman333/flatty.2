@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import {
   ApiError, ApiUnavailable, checkLink, checkListingOnline, deleteAccount, demoApartments, emptyFilters, fetchSaved, fetchSession,
-  fetchSources, generateText, logOut, matchListings, PAGE_SIZE, saveListing, savePreferences, unsaveListing,
+  fetchSources, generateText, logOut, matchListings, PAGE_SIZE, saveListing, savePreferences, translateEmail, unsaveListing,
   type Account, type Apartment, type EmailLanguage, type Filters, type ListingStatus, type Profile, type Reason, type SavedItem,
   type Session, type SortKey, type SourceInfo,
 } from "./api";
 import AuthBox, { type AuthMode } from "./AuthBox";
+import Feedback from "./Feedback";
 import HowItWorks from "./HowItWorks";
 import Icon from "./Icon";
 import { APARTMENT_TYPES, AREAS, BUDGET_MAX, BUDGET_MIN, CAMPUSES, CAMPUS_GROUPS, COUNTRIES, findCampus, MAIN_LANGUAGES, OTHER_LANGUAGES, PRIORITIES } from "./options";
@@ -56,14 +57,16 @@ const periodLabel = (from: string | null, until: string | null) =>
   from && until ? `${formatDate(from)} – ${formatDate(until)}` : from ? `From ${formatDate(from)}` : until ? `Until ${formatDate(until)}` : "";
 const NO_LISTINGS: Apartment[] = []; // the map in the setup shows no listings yet
 const EMAIL_LANGUAGES: [EmailLanguage, string][] = [["English", "English"], ["German", "Deutsch"]];
-type Draft = { text: string; engine: string };
+type Draft = { text: string; engine: string; edited?: boolean };
 
 // Map marker colour per reply level, the same colours as the "Reply …" badges in the list.
 const replyColor = (apartment: Apartment) => (apartment.replyLevel === "likely" ? "#e55242" : "#4c2730");
 
 type Screen = "welcome" | "about" | "onboarding" | "browse" | "result";
 const WEIGHTS_NOTE = "How much each point counts is Flatty's own assumption. It is not yet checked against real replies.";
-const signedShare = (reason: Reason) => `${reason.tone === "warn" ? "−" : "+"}${reason.share}%`;
+// A point that raises the reply chance shows "+", one that lowers it "−" (how much each counts stays internal).
+const signedShare = (reason: Reason) => (reason.tone === "warn" ? "−" : "+");
+const sourceLabel = (apartment: Apartment) => (apartment.sourceName === "Pasted listing" ? "the website" : apartment.sourceName);
 
 const naturalList = (items: string[]) => {
   if (items.length <= 1) return items[0] || "";
@@ -81,6 +84,10 @@ export default function App() {
   // Who is logged in. null until the back-end has answered (or turned out not to be running).
   const [session, setSession] = useState<Session | null>(null);
   const account = session?.user ?? null;
+  // User test (backend/app/tester_codes.py): no account, and group B sees only the reply level.
+  const tester = session?.tester ?? null;
+  const levelOnly = tester?.group === "B";
+  const [showFeedback, setShowFeedback] = useState(false);
   // The log-in box: inside the welcome page, a dialog on every other screen.
   const [authBox, setAuthBox] = useState<{ mode: AuthMode; reason?: string } | null>(null);
   // True once the setup is finished (now, or earlier and remembered by the account).
@@ -138,15 +145,22 @@ export default function App() {
   const openListingId = useRef("");
   const lastQuery = useRef("");
   const [selectedApartment, setSelectedApartment] = useState<Apartment>(demoApartments[0]);
-  const [generated, setGenerated] = useState<"summary" | "email" | null>(null);
+  const [generated, setGenerated] = useState<"summary" | null>(null);
   const [generatedText, setGeneratedText] = useState("");
   const [generatedEngine, setGeneratedEngine] = useState("");
   const [generating, setGenerating] = useState(false);
   const [copied, setCopied] = useState(false);
-  // E-mail drafts come in both languages; each one appears as soon as it is written.
+  // "Apply": the e-mail draft comes in both languages; each one appears as soon as it is written.
+  // The student can edit either version; the other one is then out of date until "Update translation".
+  const [applying, setApplying] = useState(false);
   const [emailLanguage, setEmailLanguage] = useState<EmailLanguage>("English");
   const [emails, setEmails] = useState<Partial<Record<EmailLanguage, Draft>>>({});
+  const [staleLanguage, setStaleLanguage] = useState<EmailLanguage | null>(null);
+  const [translating, setTranslating] = useState(false);
+  const [emailCopied, setEmailCopied] = useState(false);
+  const [emailNotice, setEmailNotice] = useState("");
   const generateRequest = useRef(0);
+  const emailRequest = useRef(0);
 
   const progress = `${step * (100 / 6)}%`;
   // What still has to be answered before "Continue" works. Every step is mandatory except
@@ -158,7 +172,7 @@ export default function App() {
       case 2: return unanswered([[destination, "where you study"], [areas.length || filters.areaLat !== null ? "yes" : "", "a preferred area (or choose one on the map)"]]);
       case 4: return unanswered([[fullName.trim(), "your name"], [country, "where you are from"], [hasGuarantor, "the guarantor question"], [hasViewingPerson, "the viewings question"]]);
       case 5: return unanswered([[hasSwissNumber, "Swiss phone number"], [hasSwissBank, "Swiss bank account"], [hasResidencePermit, "residence permit"]]);
-      case 6: return apartmentTypes.length ? [] : ["an apartment type"];
+      case 6: return unanswered([[apartmentTypes.length ? "yes" : "", "an apartment type"], [filters.availableBy ?? "", "when you need it (from)"]]);
       default: return [];
     }
   };
@@ -167,6 +181,8 @@ export default function App() {
   const profile: Profile = {
     name: fullName.trim(), languages, budget, areas, destination, priorities, country, hasGuarantor, hasViewingPerson,
     hasSwissNumber, hasSwissBank, hasResidencePermit, apartmentTypes,
+    // The dates live in the filters (setup and Filters edit the same values); scoring reads them here.
+    neededFrom: filters.availableBy ?? "", neededUntil: filters.neededUntil ?? "",
   };
 
   type YesNo = "yes" | "no" | "";
@@ -264,6 +280,13 @@ export default function App() {
 
   const isSaved = (apartment: Apartment) => saved.some((item) => item.listing.id === apartment.id);
   const toggleSave = (apartment: Apartment) => {
+    if (tester) {
+      if (!isSaved(apartment)) setJustSaved(apartment.id);
+      setSaved((current) => current.some((item) => item.listing.id === apartment.id)
+        ? current.filter((item) => item.listing.id !== apartment.id)
+        : [{ listing: apartment, savedAt: new Date().toISOString(), available: null }, ...current]);
+      return;
+    }
     if (!account) {
       pendingSave.current = apartment;
       setAuthBox({ mode: "login", reason: "Log in to save this home." });
@@ -319,7 +342,7 @@ export default function App() {
 
   // "Start a new search" / "Continue your search", also used by the How-it-works page.
   const startSearch = () => {
-    if (session?.private && !account) {
+    if (session?.private && !account && !tester) {
       setScreen("welcome");
       setAuthBox({ mode: "register" });
     } else if (onboarded) {
@@ -443,12 +466,14 @@ export default function App() {
     setOnboarded(true);
     setScreen("browse");
     setGenerated(null);
+    closeApplication();
   };
 
   const checkApartment = (apartment: Apartment = apartments[0] ?? demoApartments[0]) => {
     setSelectedApartment(apartment);
     setGenerated(null);
     setGeneratedText("");
+    closeApplication();
     setPhotoIndex(0);
     setScreen("result");
     window.scrollTo(0, 0);
@@ -527,60 +552,128 @@ export default function App() {
   };
 
   // True if the listing went offline meanwhile (then nothing is drafted for it).
-  const listingWentOffline = (error: unknown, request: number) => {
+  const listingWentOffline = (error: unknown, isCurrent: () => boolean) => {
     if (!(error instanceof ApiError && error.code === "listing_inactive")) return false;
-    if (request === generateRequest.current) {
+    if (isCurrent()) {
       setListingStatus({ available: false, message: error.message });
       setGenerated(null);
       setGenerating(false);
+      setApplying(false);
     }
     return true;
   };
 
-  const generate = async (kind: "summary" | "email") => {
+  const generateSummary = async () => {
     const request = ++generateRequest.current;
-    setGenerated(kind);
+    const isCurrent = () => request === generateRequest.current;
+    setGenerated("summary");
     setCopied(false);
-    if (kind === "email") {
-      // Both versions are written: the listing's language first, because that is the one to send.
-      const first: EmailLanguage = selectedApartment.language === "German" ? "German" : "English";
-      setEmailLanguage(first);
-      setEmails({});
-      await Promise.all([first, first === "German" ? "English" : "German"].map(async (item) => {
-        const language = item as EmailLanguage;
-        let draft: Draft;
-        try {
-          draft = await generateText("email", selectedApartment, profile, language);
-        } catch (error) {
-          if (listingWentOffline(error, request)) return;
-          draft = { text: fallbackEmail(language), engine: "template" };
-        }
-        if (request === generateRequest.current) setEmails((current) => ({ ...current, [language]: draft }));
-      }));
-      return;
-    }
     setGenerating(true);
     let text: string, engine: string;
     try {
-      ({ text, engine } = await generateText(kind, selectedApartment, profile));
+      ({ text, engine } = await generateText("summary", selectedApartment, profile));
     } catch (error) {
-      if (listingWentOffline(error, request)) return;
+      if (listingWentOffline(error, isCurrent)) return;
       [text, engine] = [fallbackSummary(), "template"];
     }
-    if (request !== generateRequest.current) return; // a newer request replaced this one
+    if (!isCurrent()) return; // a newer request replaced this one
     setGeneratedText(text);
     setGeneratedEngine(engine);
     setGenerating(false);
   };
 
-  // What the "Use this listing" card shows right now.
+  const otherLanguage = (language: EmailLanguage): EmailLanguage => (language === "German" ? "English" : "German");
+
+  const closeApplication = () => {
+    emailRequest.current++; // drafts or translations still on their way are dropped
+    setApplying(false);
+    setEmails({});
+    setStaleLanguage(null);
+    setTranslating(false);
+    setEmailCopied(false);
+    setEmailNotice("");
+  };
+
+  // "Apply": drafts the application e-mail in both languages, the listing's language first,
+  // because that is the one to send.
+  const startApplication = async () => {
+    const request = ++emailRequest.current;
+    const isCurrent = () => request === emailRequest.current;
+    const first: EmailLanguage = selectedApartment.language === "German" ? "German" : "English";
+    setApplying(true);
+    setEmailLanguage(first);
+    setEmails({});
+    setStaleLanguage(null);
+    setTranslating(false);
+    setEmailCopied(false);
+    setEmailNotice("");
+    await Promise.all([first, otherLanguage(first)].map(async (language) => {
+      let draft: Draft;
+      try {
+        draft = await generateText("email", selectedApartment, profile, language);
+      } catch (error) {
+        if (listingWentOffline(error, isCurrent)) return;
+        draft = { text: fallbackEmail(language), engine: "template" };
+      }
+      if (isCurrent()) setEmails((current) => ({ ...current, [language]: draft }));
+    }));
+  };
+
   const emailDraft = emails[emailLanguage];
-  const shownText = generated === "email" ? emailDraft?.text ?? "" : generatedText;
-  const shownEngine = generated === "email" ? emailDraft?.engine ?? "" : generatedEngine;
-  const writing = generated === "email" ? !emailDraft : generating;
+  const draftReady = Boolean(emails.English && emails.German);
+
+  // The student edits the version they see; the other one no longer says the same.
+  const editEmail = (text: string) => {
+    setEmails((current) => ({ ...current, [emailLanguage]: { text, engine: current[emailLanguage]?.engine ?? "edited", edited: true } }));
+    setStaleLanguage(otherLanguage(emailLanguage));
+    setEmailCopied(false);
+    setEmailNotice("");
+  };
+
+  // Rewrites the out-of-date version from the one the student edited.
+  const updateTranslation = async () => {
+    if (!staleLanguage) return;
+    const source = otherLanguage(staleLanguage);
+    const text = emails[source]?.text.trim();
+    if (!text) return;
+    const request = ++emailRequest.current;
+    setTranslating(true);
+    setEmailNotice("");
+    try {
+      const result = await translateEmail(text, source, staleLanguage, selectedApartment);
+      if (request !== emailRequest.current) return;
+      setEmails((current) => ({ ...current, [staleLanguage]: { text: result.text, engine: result.engine } }));
+      setStaleLanguage(null);
+      setEmailNotice(`The ${staleLanguage} version now includes your changes.`);
+    } catch (error) {
+      if (request !== emailRequest.current) return;
+      setEmailNotice(error instanceof ApiError ? error.message : "Flatty couldn't translate your changes right now. Try again, or edit the other version by hand.");
+    } finally {
+      if (request === emailRequest.current) setTranslating(false);
+    }
+  };
+
+  const copyEmail = async () => {
+    if (!emailDraft) return;
+    try {
+      await navigator.clipboard.writeText(emailDraft.text);
+      setEmailCopied(true);
+    } catch {
+      setEmailNotice("Copying didn't work. Select the text and copy it by hand.");
+    }
+  };
+
+  // Copies the e-mail and opens the original listing, where the student pastes it into the message field.
+  // The new tab opens in the same click (no waiting first), so the browser doesn't block it.
+  const copyAndGoToListing = () => {
+    if (!emailDraft) return;
+    const copying = navigator.clipboard.writeText(emailDraft.text);
+    window.open(selectedApartment.url, "_blank", "noopener,noreferrer");
+    copying.then(() => setEmailCopied(true), () => setEmailNotice("Copying didn't work. Select the text, copy it by hand and paste it on the listing page."));
+  };
 
   const copyGenerated = async () => {
-    await navigator.clipboard.writeText(shownText);
+    await navigator.clipboard.writeText(generatedText);
     setCopied(true);
   };
 
@@ -654,11 +747,11 @@ export default function App() {
               {(screen === "browse" || screen === "result") && (
                 <button className="topbar-link menu-about" onClick={openAbout} type="button">How it works</button>
               )}
-              {screen !== "about" && (account
+              {screen !== "about" && !tester && (account
                 ? <button className="topbar-link" onClick={signOut} type="button">Log out</button>
                 : <button className="topbar-link" onClick={() => setAuthBox({ mode: "login" })} type="button">Log in</button>)}
-              {/* Online test: forget the developer password on this device. */}
-              {session.siteGate && <a className="topbar-link" href="/__gate/logout">Lock site</a>}
+              {/* Online test: forget the developer password (or the tester code) on this device. */}
+              {session.siteGate && <a className="topbar-link" href="/__gate/logout">{tester ? "End test session" : "Lock site"}</a>}
             </div>
           </nav>
           {menuOpen && <button aria-label="Close menu" className="menu-backdrop" onClick={closeMenu} tabIndex={-1} type="button" />}
@@ -685,15 +778,16 @@ export default function App() {
                   <button className="welcome-primary" onClick={startSearch} type="button">
                     {onboarded ? "Continue your search" : "Start a new search"} <Icon name="arrow" size={19} />
                   </button>
-                  {account
+                  {!tester && (account
                     ? <button className="login-trigger" onClick={signOut} type="button">Log out</button>
-                    : <button className="login-trigger" onClick={() => setAuthBox({ mode: "login" })} type="button">Log in</button>}
+                    : <button className="login-trigger" onClick={() => setAuthBox({ mode: "login" })} type="button">Log in</button>)}
                   <button className="info-trigger" onClick={openAbout} type="button">
                     How it works
                   </button>
                 </div>
                 {account && <p className="welcome-account">Signed in as {account.email}</p>}
-                {session.private && !account && <p className="welcome-account">Private test · you need an invitation to use Flatty</p>}
+                {tester && <p className="welcome-account">User test · session {tester.id}. Thank you for taking part!</p>}
+                {session.private && !account && !tester && <p className="welcome-account">Private test · you need an invitation to use Flatty</p>}
               </>
             ) : (
               <AuthBox initialMode={authBox.mode} key={authBox.mode} onCancel={closeAuthBox} onDone={onLoggedIn} reason={authBox.reason} session={session} />
@@ -703,7 +797,9 @@ export default function App() {
       )}
 
       {screen === "about" && (
-        <HowItWorks ctaLabel={onboarded && !(session.private && !account) ? "Back to your search" : "Start matching"} onStart={leaveAbout} />
+        <HowItWorks
+          ctaLabel={onboarded && !(session.private && !account && !tester) ? "Back to your search" : "Start matching"} levelOnly={levelOnly} onStart={leaveAbout}
+        />
       )}
 
       {screen === "onboarding" && (
@@ -878,7 +974,7 @@ export default function App() {
           {step === 6 && (
             <section className="step-content">
               <h1>What are you looking for?</h1>
-              <p>Choose your preferred apartment type.</p>
+              <p>Choose your preferred apartment type and when you need it.</p>
               <div className="apartment-types">
                 {APARTMENT_TYPES.map(([type, note]) => (
                   <button
@@ -892,6 +988,33 @@ export default function App() {
                     <span className="pixel-check">{apartmentTypes.includes(type) && <Icon name="check" size={13} />}</span>
                   </button>
                 ))}
+              </div>
+              <div className="question setup-dates">
+                <label>When do you need it?</label>
+                <div className="date-range">
+                  <label className="filter-field">
+                    <span>From</span>
+                    <input
+                      onChange={(event) => {
+                        const from = event.target.value || null;
+                        updateFilters({ availableBy: from, neededUntil: from && filters.neededUntil && filters.neededUntil < from ? null : filters.neededUntil });
+                      }}
+                      type="date" value={filters.availableBy ?? ""}
+                    />
+                  </label>
+                  <label className="filter-field">
+                    <span>Until (optional)</span>
+                    <input
+                      min={filters.availableBy ?? undefined}
+                      onChange={(event) => {
+                        const until = event.target.value || null;
+                        updateFilters({ neededUntil: until && filters.availableBy && until < filters.availableBy ? filters.availableBy : until });
+                      }}
+                      type="date" value={filters.neededUntil ?? ""}
+                    />
+                  </label>
+                </div>
+                <span className="input-note">Leave “Until” empty for an open-ended stay. You can change the dates later under Filters.</span>
               </div>
             </section>
           )}
@@ -930,7 +1053,7 @@ export default function App() {
 
           {activeTab === "saved" ? (
             <section className="listings saved-list">
-              {!account ? (
+              {!account && !tester ? (
                 <div className="link-panel">
                   <span className="big-link-icon"><Icon name="heart" size={26} /></span>
                   <h2>Keep the homes you like</h2>
@@ -1274,17 +1397,100 @@ export default function App() {
             </div>
           </section>
 
-          {(selectedApartment.notes?.length ?? 0) > 0 && (
-            <section className="listing-notes">
-              <span className="step-code">COMPARED WITH YOUR PREFERENCES</span>
-              <div className="notes-grid">
-                {selectedApartment.notes?.map((note) => (
-                  <div key={note.title}>
-                    {note.tone === "warn" ? <span className="fit-icon warn">!</span> : <span className="fit-icon yes"><Icon name={note.icon} size={15} /></span>}
-                    <p><strong>{note.title}</strong><small>{note.detail}</small></p>
+          <div className={(selectedApartment.notes?.length ?? 0) > 0 ? "apply-row" : "apply-row solo"}>
+            {(selectedApartment.notes?.length ?? 0) > 0 && (
+              <section className="listing-notes">
+                <span className="step-code">COMPARED WITH YOUR PREFERENCES</span>
+                <div className="notes-grid">
+                  {selectedApartment.notes?.map((note) => (
+                    <div key={note.title}>
+                      {note.tone === "warn" ? <span className="fit-icon warn">!</span> : <span className="fit-icon yes"><Icon name={note.icon} size={15} /></span>}
+                      <p><strong>{note.title}</strong><small>{note.detail}</small></p>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
+            <aside className="apply-box">
+              <span className="step-code">LIKE THIS HOME?</span>
+              <button className={applying ? "apply-button active" : "apply-button"} disabled={listingGone} onClick={startApplication} type="button">
+                <Icon name="mail" size={20} /><span>Apply</span><Icon name="arrow" size={18} />
+              </button>
+              <small>Flatty drafts your application e-mail. Edit it, then copy it and send it on {sourceLabel(selectedApartment)}.</small>
+            </aside>
+          </div>
+
+          {applying && (
+            <section className="generated-card email-card">
+              <div className="generated-head">
+                <span className="step-code">EMAIL DRAFT</span>
+                <div className="generated-tools">
+                  <div aria-label="Language of the e-mail" className="language-switch" role="group">
+                    {EMAIL_LANGUAGES.map(([language, label]) => (
+                      <button aria-pressed={emailLanguage === language} className={emailLanguage === language ? "active" : ""} key={language} onClick={() => { setEmailLanguage(language); setEmailCopied(false); }} type="button">
+                        {label}{staleLanguage === language && <span className="stale-dot" title="Doesn't include your latest changes yet"> •</span>}
+                      </button>
+                    ))}
                   </div>
-                ))}
+                  {staleLanguage && (
+                    <button className="update-translation" disabled={translating || !draftReady} onClick={updateTranslation} type="button">
+                      {translating ? "Translating…" : "Update translation"}
+                    </button>
+                  )}
+                  <button className="copy-button" disabled={!emailDraft || translating} onClick={copyEmail} type="button">{emailCopied ? "Copied" : "Copy"}</button>
+                  <button aria-label="Close the e-mail draft" className="close-draft" onClick={closeApplication} type="button"><Icon name="close" size={16} /></button>
+                </div>
               </div>
+              {!emailDraft ? (
+                <p>Writing with the local AI model…</p>
+              ) : (
+                <>
+                  {staleLanguage === emailLanguage && (
+                    <p className="stale-note">
+                      This version doesn’t include your changes to the {otherLanguage(emailLanguage)} version yet. Press “Update translation” to bring it up to date.
+                    </p>
+                  )}
+                  {staleLanguage && staleLanguage !== emailLanguage && (
+                    <p className="stale-note">You changed this version. Press “Update translation” to rewrite the {staleLanguage} version with your changes.</p>
+                  )}
+                  <textarea
+                    aria-label={`Your application e-mail in ${emailLanguage}`}
+                    className="email-editor"
+                    onChange={(event) => editEmail(event.target.value)}
+                    readOnly={translating}
+                    rows={Math.max(10, emailDraft.text.split("\n").length + 2)}
+                    spellCheck
+                    value={emailDraft.text}
+                  />
+                </>
+              )}
+              {emailNotice && <small className="email-notice" role="status">{emailNotice}</small>}
+              <small className="email-hint">
+                You can change anything in the draft: add, remove or rewrite.{" "}
+                {selectedApartment.language === "German"
+                  ? "This listing is written in German, so send the German version. The English one shows you what it says."
+                  : "Both versions say the same. Send the one in the landlord’s language."}
+                {!fullName.trim() && " Add your name under “Edit profile” to sign the e-mail."}
+              </small>
+              {emailDraft && (
+                <div className="email-send">
+                  {selectedApartment.url ? (
+                    <button className="send-button" disabled={translating} onClick={copyAndGoToListing} type="button">
+                      Copy and go to the original listing on {sourceLabel(selectedApartment)} <span aria-hidden="true">↗</span>
+                    </button>
+                  ) : (
+                    <button className="send-button" disabled={translating} onClick={copyEmail} type="button">{emailCopied ? "Copied" : "Copy the e-mail"}</button>
+                  )}
+                  <small>{selectedApartment.url ? `The ${emailLanguage} version is copied. Paste it into the message field on the listing page.` : "Paste it into your message to the landlord."}</small>
+                </div>
+              )}
+              {emailDraft && (
+                <small className="engine-note">
+                  {emailDraft.edited ? "Edited by you"
+                    : emailDraft.engine === "template" ? "Written from a template (local AI model not running)"
+                    : `Written by Flatty’s own AI model (${emailDraft.engine}), not a cloud service`}
+                </small>
+              )}
             </section>
           )}
 
@@ -1309,24 +1515,30 @@ export default function App() {
             </section>
           )}
 
-          <section className="result-layout">
+          <section className={levelOnly ? "result-layout level-only" : "result-layout"}>
             <div className={`score-panel reply-${selectedApartment.replyLevel}`}>
               <span className="step-code">WILL THE LANDLORD REPLY?</span>
               <h1>{selectedApartment.replyLabel}.</h1>
-              <div className="score-box"><strong>{Math.round(selectedApartment.replyScore * 100)}</strong><span>%</span></div>
-              <p>Flatty’s estimate of the chance that this landlord replies to you. From 50% it counts as likely.</p>
+              {levelOnly ? (
+                <p>Flatty’s estimate of whether this landlord replies to you.</p>
+              ) : (
+                <>
+                  <div className="score-box"><strong>{Math.round(selectedApartment.replyScore * 100)}</strong><span>%</span></div>
+                  <p>Flatty’s estimate of the chance that this landlord replies to you. From 50% it counts as likely.</p>
+                </>
+              )}
             </div>
-            <div className="fit-panel">
+            {!levelOnly && <div className="fit-panel">
               <h2>What affects your reply chance</h2>
               {selectedApartment.reasons.length > 0 ? (
                 <>
-                  <p className="fit-empty">Each percentage is how much that point counts. Together they make 100%. + raises your chance, − lowers it.</p>
+                  <p className="fit-empty">+ raises your chance, − lowers it.</p>
                   <div className="fit-list">
                     {selectedApartment.reasons.map((reason) => (
                       <div key={reason.title}>
                         {reason.tone === "warn" ? <span className="fit-icon warn">!</span> : <span className="fit-icon yes"><Icon name={reason.icon} size={15} /></span>}
                         <p><strong>{reason.title}</strong><small>{reason.detail}</small></p>
-                        <span className={`share ${reason.tone}`}>{signedShare(reason)}</span>
+                        <span aria-label={reason.tone === "warn" ? "Lowers your chance" : "Raises your chance"} className={`share ${reason.tone}`}>{signedShare(reason)}</span>
                       </div>
                     ))}
                   </div>
@@ -1335,7 +1547,7 @@ export default function App() {
                 <p className="fit-empty">Nothing in this listing or your profile raises or lowers your reply chance.</p>
               )}
               <p className="fit-empty">{WEIGHTS_NOTE}</p>
-            </div>
+            </div>}
           </section>
 
           <section className={`risk-panel ${riskLevel(selectedApartment.risk).tone}`}>
@@ -1388,38 +1600,20 @@ export default function App() {
 
           <section className="next-actions">
             <div><span className="step-code">NEXT STEP</span><h2>Use this listing</h2></div>
-            <button className={generated === "summary" ? "action-card active" : "action-card"} disabled={listingGone} onClick={() => generate("summary")} type="button"><span><Icon name="search" size={20} /></span><p><strong>Make a summary</strong><small>Key details in one view</small></p><Icon name="arrow" size={18} /></button>
-            <button className={generated === "email" ? "action-card active" : "action-card"} disabled={listingGone} onClick={() => generate("email")} type="button"><span><Icon name="mail" size={20} /></span><p><strong>Draft an email</strong><small>Personalized application</small></p><Icon name="arrow" size={18} /></button>
+            <button className={generated === "summary" ? "action-card active" : "action-card"} disabled={listingGone} onClick={generateSummary} type="button"><span><Icon name="search" size={20} /></span><p><strong>Make a summary</strong><small>Key details in one view</small></p><Icon name="arrow" size={18} /></button>
           </section>
 
-          {generated && (
+          {generated === "summary" && (
             <section className="generated-card">
               <div className="generated-head">
-                <span className="step-code">{generated === "summary" ? "LISTING SUMMARY" : "EMAIL DRAFT"}</span>
+                <span className="step-code">LISTING SUMMARY</span>
                 <div className="generated-tools">
-                  {generated === "email" && (
-                    <div aria-label="Language of the e-mail" className="language-switch" role="group">
-                      {EMAIL_LANGUAGES.map(([language, label]) => (
-                        <button aria-pressed={emailLanguage === language} className={emailLanguage === language ? "active" : ""} key={language} onClick={() => { setEmailLanguage(language); setCopied(false); }} type="button">
-                          {label}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                  <button className="copy-button" disabled={writing} onClick={copyGenerated} type="button">{copied ? "Copied" : "Copy"}</button>
+                  <button className="copy-button" disabled={generating} onClick={copyGenerated} type="button">{copied ? "Copied" : "Copy"}</button>
                 </div>
               </div>
-              <p>{writing ? "Writing with the local AI model…" : shownText}</p>
-              {generated === "email" && (
-                <small className="email-hint">
-                  {selectedApartment.language === "German"
-                    ? "This listing is written in German, so send the German version. The English one shows you what it says."
-                    : "Both versions say the same. Send the one in the landlord’s language."}
-                  {!fullName.trim() && " Add your name under “Edit profile” to sign the e-mail."}
-                </small>
-              )}
-              {!writing && shownEngine && (
-                <small className="engine-note">{shownEngine === "template" ? "Written from a template (local AI model not running)" : `Written by Flatty’s own AI model (${shownEngine}), not a cloud service`}</small>
+              <p>{generating ? "Writing with the local AI model…" : generatedText}</p>
+              {!generating && generatedEngine && (
+                <small className="engine-note">{generatedEngine === "template" ? "Written from a template (local AI model not running)" : `Written by Flatty’s own AI model (${generatedEngine}), not a cloud service`}</small>
               )}
             </section>
           )}
@@ -1431,7 +1625,9 @@ export default function App() {
           onApply={applyPreferences}
           onClose={() => setShowPreferences(false)}
           onRestartSetup={() => { setShowPreferences(false); setStep(1); setScreen("onboarding"); }}
-          account={account ? (
+          account={tester ? (
+            <p className="drawer-hint">User test · session {tester.id}. Nothing is saved to an account, and your hearts are kept only in this tab.</p>
+          ) : account ? (
             <>
               <p className="drawer-hint">Signed in as <strong>{account.email}</strong>. Flatty remembers this profile and your saved homes.</p>
               <div className="drawer-account">
@@ -1458,6 +1654,10 @@ export default function App() {
           </div>
         </div>
       )}
+      {screen !== "welcome" && !showPreferences && !authBox && !showFeedback && (
+        <button aria-haspopup="dialog" className="feedback-button" onClick={() => setShowFeedback(true)} type="button">Feedback</button>
+      )}
+      {showFeedback && <Feedback onClose={() => setShowFeedback(false)} tester={tester} />}
       {notice && !showPreferences && !authBox && <div className="toast" role="status">{notice}</div>}
     </div>
   );

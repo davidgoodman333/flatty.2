@@ -7,7 +7,8 @@
 # build or start, the previous one keeps running. Half-finished edits here never go online.
 #
 # Data stays on this Mac and is shared with this folder: the database and models in
-# backend/data and backend/models, and the password in backend/site_password.txt.
+# backend/data and backend/models, the password in backend/site_password.txt and the
+# user test's codes in backend/tester_codes.txt.
 #
 # Vercel forwards everything to this Mac through Tailscale Funnel (port 8100). Ctrl+C stops it.
 set -u
@@ -22,6 +23,7 @@ LOG="$ONLINE.log"
 export FLATTY_DATA_DIR="$HERE/backend/data"
 export FLATTY_MODEL_DIR="$HERE/backend/models"
 export FLATTY_SITE_PASSWORD_FILE="$HERE/backend/site_password.txt"
+export FLATTY_TESTER_CODES_FILE="$HERE/backend/tester_codes.txt"  # user test (backend/app/tester_codes.py)
 export FLATTY_STATIC_DIR="$ONLINE/dist"
 
 say() { echo "[$(date '+%H:%M:%S')] $*" | tee -a "$LOG"; }

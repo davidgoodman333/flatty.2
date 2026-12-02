@@ -112,15 +112,51 @@ Things to know:
 - The lockout after 5 wrong passwords uses the visitor's address that the tunnel passes on. If it turns out to receive only Vercel's address, one person's wrong guesses lock out everyone for 15 minutes; check this once after the first deployment.
 - The Uni Bern source can stay on: the listings never leave the Mac (see [LEGAL.md](LEGAL.md), "Private test").
 
+## User test
+
+For the user test in the paper (Sections 4.3 and 7.3). There is one shared **entrance code per group**; its last letter is the group. Put them in `backend/tester_codes.txt` on the Mac that runs the site (git-ignored like the password; the online copy reads the same file). The letter O counts as the digit 0, so `SOA` and `S0A` are the same code.
+
+```bash
+cd backend
+.venv/bin/python -m app.user_test codes add S0A S0B   # group A and group B
+.venv/bin/python -m app.user_test codes list
+.venv/bin/python -m app.user_test participants        # who entered when, in which group, and who sent the questionnaire
+```
+
+Each time a code is entered, the tester gets the next participant number (T01, T02, ...). It shows in the questionnaire and on the welcome page, so you can note it next to your session notes.
+
+The tester types the entrance code into the password page instead of the password. It opens only the test version (`app/site_gate.py`, `TESTER_API`): the live listings and the questionnaire, no accounts, no saved homes on the server, no scraping, no `/docs`. Hearts are kept in the browser tab only. "End test session" in the menu removes the code from the device; deleting a code from the file ends the sessions of its group at once.
+
+| Group | Listing page | Summary |
+|---|---|---|
+| A | "Reply likely/unlikely", the percentage and the facts behind it (as usual) | Mentions what affects the reply likelihood |
+| B | Only "Reply likely/unlikely" (also on "How it works") | Leaves the facts out (`main.py`, `/api/generate`) |
+
+The **Feedback** button (bottom right, `src/Feedback.tsx`) opens the questionnaire, in plain language: SUS (10 statements), a shortened usefulness, ease of use and intention scale (5 statements, H3), trust in the reply estimate and whether it was understood (H2), the email Flatty wrote (would they use it, how much they would change, how accurate it was, anything wrong or made up; only for testers who let Flatty write one), and an open question on how they liked Flatty. Answers are stored under the participant number only; sending again replaces a tester's earlier answers.
+
+```bash
+.venv/bin/python -m app.user_test summary               # SUS, scale means and trust per group (H2, H3), and the email answers
+.venv/bin/python -m app.user_test export results.csv    # every answer, for Appendix E
+```
+
+Developers can also download the CSV at `/api/tester/responses.csv`.
+
+A session: give the tester the code of their group, then the two tasks, with think-aloud, timing each task:
+1. "Set up Flatty as if you were moving to Bern next month." (onboarding)
+2. "Find two flats worth applying to and draft an application for one."
+
+Then ask them to open **Feedback** and fill it in.
+
 ## API
 
 | Method | Path | What it does |
 |---|---|---|
 | GET | `/api/health` | Listing count, last scraper run, model versions, whether the LLM is available |
 | GET | `/api/sources` | Every source with its robots.txt and terms assessment, and the number of stored listings |
-| POST | `/api/match` | `{profile, filters, sort, offset, limit}` → `{total, listings, sourceCounts}`. Each listing has `replyLevel` (`likely`/`unlikely`), `replyLabel`, risk %, `reasons` (what affects the reply likelihood, each with a `share`: its percentage of the weights of all facts that apply, adding up to 100; `tone` `yes` raises the chance, `warn` lowers it), `notes` (how it compares with the student's preferences), `wishes` (who the landlord is looking for: `title`, `quote`, `strength`, `fit` `yes`/`no`/`unknown`; `null` until the LLM has read the listing), warning signs, photos, features and details |
+| POST | `/api/match` | `{profile, filters, sort, offset, limit}` → `{total, listings, sourceCounts}`. Each listing has `replyLevel` (`likely`/`unlikely`), `replyLabel`, risk %, `reasons` (what affects the reply likelihood, each with a `share`: its percentage of the weights of all facts that apply, adding up to 100, which the app doesn't show; `tone` `yes` raises the chance, `warn` lowers it, shown as + or −), `notes` (how it compares with the student's preferences), `wishes` (who the landlord is looking for: `title`, `quote`, `strength`, `fit` `yes`/`no`/`unknown`; `null` until the LLM has read the listing), warning signs, photos, features and details |
 | POST | `/api/check-link` | `{profile, url}` or `{profile, text}` → one scored listing. Returns 451 for sites whose terms forbid automated reading |
 | POST | `/api/generate` | `{kind: "email" \| "summary" \| "title", listing, profile, language?}` → text from the local LLM, or from a template/glossary if Ollama isn't running. For e-mails, `language` is `"English"` or `"German"` (default: German if the listing is in German, otherwise English); the app asks for both |
+| POST | `/api/translate-email` | `{text, source, target, listing?}` → `{text, engine, language}`: the e-mail the student edited, translated into the other language (`"English"`/`"German"`) by the local LLM ("Update translation" in the app). Flatty's fixed greeting, viewing sentence and closing are kept where the student left them unchanged. 503 `ai_offline` if Ollama isn't running |
 | POST | `/api/translate-title` | `{title}` → `{title, originalTitle, engine}` (translates German listing title to English) |
 | GET | `/api/listings/{id}/check` | Is this listing still online at its source? One request, cached for an hour |
 | POST | `/api/scrape` | Starts a scraper run in the background (the daily refresh does this automatically) |
@@ -183,12 +219,12 @@ Training data, in order of trust:
 
 > ⚠️ The current model is a **bootstrap**. Its cross-validation (AUC 1.0) is measured on hand-written examples and is far too optimistic. Treat its scores as indicative until the expert-rated corpus from the interviews replaces the seed data. Flatty only warns and never hides a listing.
 
-**Quality score / reply likelihood.** No reply data exists yet, so a transparent prior encodes the pitch's assumptions:
-- private landlord, mentions students, shared flat, furnished or temporary: more replies;
-- cheap for the market: more competition;
+**Quality score / reply likelihood.** No reply data exists yet, so the team's assumptions (revised after the first interviews, 2026-11-25) set the weights:
+- private landlord, mentions students, temporary stay, free in the period the student needs (asked in the setup): more replies;
+- explicitly long-term (a phrase such as "unbefristet" or "mindestens 1 Jahr"; a listing that says nothing about the period doesn't count), cheap for the market: fewer replies;
 - listing in a language the student doesn't speak: fewer replies;
 - residence permit, Swiss phone number, Swiss bank account, guarantor, someone to attend viewings: more replies;
-- the landlord's own wishes, read by the local LLM (see "Landlord wishes" below): asks for a language the student doesn't speak (−2.0 if required, −1.2 if preferred, on top of the −0.7 for a text in that language), not looking for students (−1.8 / −1.08), the student speaks the language asked for (+0.5 / +0.3). Swiss German counts as German.
+- the landlord's own wishes, read by the local LLM (see "Landlord wishes" below): asks for a language the student doesn't speak (−1.5, on top of the −0.7 for a text in that language), not looking for students (−1.0), the student speaks the language asked for (+0.5). Preferred and required wishes count the same. Swiss German counts as German.
 
 The weights are in [rules.toml](rules.toml) (`[reply.factors]`). Once `data/labels/reply_labels.csv` has 30 or more rows covering both outcomes, `train.py` fits a logistic regression that replaces the prior.
 
@@ -250,3 +286,5 @@ models/               trained models (created by train.py)
 | `FLATTY_INVITE_CODE` | empty | Code that must be entered when creating an account. Setting it starts the private test |
 | `FLATTY_SESSION_DAYS` | 30 | How long a log-in lasts |
 | `FLATTY_STATIC_DIR` | `../dist` | The built front-end that the API serves |
+| `FLATTY_TESTER_CODES_FILE` | `tester_codes.txt` | The user test's entrance codes (see "User test") |
+| `FLATTY_TESTER_DAYS` | 7 | How long an entrance code stays entered on a device |

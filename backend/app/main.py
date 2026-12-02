@@ -9,12 +9,12 @@ from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
 from html.parser import HTMLParser
 
-from fastapi import Depends, FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import accounts, db, llm, llm_worker, refresher, site_gate, wishes
+from . import accounts, db, llm, llm_worker, refresher, site_gate, user_test, wishes
 from .config import RECHECK_MINUTES, STATIC_DIR
 from .matching import card, search
 from .ml.features import market_stats
@@ -47,6 +47,7 @@ app.add_middleware(
 if site_gate.ENABLED:
     app.add_middleware(site_gate.SiteGate)
 app.include_router(accounts.router)
+app.include_router(user_test.router)  # the user test's questionnaire (app/user_test.py)
 # During a private test (see config.PRIVATE) these endpoints need a log-in.
 GUARDED = [Depends(accounts.guard)]
 SORT_PATTERN = "^(reply|price_asc|price_desc|newest|risk|commute|size)$"
@@ -68,6 +69,9 @@ class Profile(BaseModel):
     hasSwissBank: str = ""
     hasResidencePermit: str = ""
     apartmentTypes: list[str] = []
+    # When the student needs the home (ISO dates, asked in the setup; until empty = open-ended).
+    neededFrom: str = ""
+    neededUntil: str = ""
 
 
 class Filters(BaseModel):
@@ -112,6 +116,13 @@ class GenerateRequest(BaseModel):
 
 class TranslateTitleRequest(BaseModel):
     title: str
+
+
+class TranslateEmailRequest(BaseModel):
+    text: str = Field(min_length=1, max_length=4000)
+    source: str = Field(pattern="^(English|German)$")
+    target: str = Field(pattern="^(English|German)$")
+    listing: dict | None = None  # its title is used in the translated e-mail
 
 
 class PreferencesRequest(BaseModel):
@@ -300,7 +311,11 @@ def check_link(request: CheckRequest):
 
 
 @app.post("/api/generate", dependencies=GUARDED)
-def generate(request: GenerateRequest):
+def generate(request: GenerateRequest, http: Request):
+    tester = site_gate.current_tester(http)
+    if tester and tester["group"] == "B":
+        # User test, group B sees only the reply level: the summary mustn't reveal the facts behind it.
+        request.listing = {**request.listing, "reasons": []}
     listing_id = request.listing.get("id")
     if listing_id:
         with db.connect() as conn:
@@ -321,6 +336,21 @@ def translate_title(request: TranslateTitleRequest):
         "originalTitle": original,
         "engine": llm.OLLAMA_MODEL if llm.available() else "template",
     }
+
+
+@app.post("/api/translate-email", dependencies=GUARDED)
+def translate_email(request: TranslateEmailRequest):
+    """The student's edited e-mail in the other language, so both versions say the same again."""
+    if request.source == request.target:
+        raise HTTPException(status_code=422, detail={"code": "same_language", "message": "Choose two different languages."})
+    with llm.for_a_person():
+        result = llm.translate_email(request.text, request.source, request.target, request.listing)
+    if result is None:
+        raise HTTPException(status_code=503, detail={
+            "code": "ai_offline",
+            "message": "Flatty's local AI isn't running, so it can't translate your changes. Edit the other version by hand.",
+        })
+    return result
 
 
 @app.post("/api/scrape", status_code=202, dependencies=GUARDED)

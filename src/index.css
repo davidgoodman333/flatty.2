@@ -168,6 +168,7 @@ h1, h2, p { margin: 0; }
 .type-card.active .pixel-check { border-color: #ffc857; background: #ffc857; color: #4c2730; }
 .onboarding-actions { display: flex; align-items: center; justify-content: space-between; padding-top: 24px; border-top: 1px solid #d8ddd5; }
 .onboarding-actions .primary-button:disabled { opacity: .45; cursor: not-allowed; transform: none; box-shadow: 4px 4px 0 #ffc857; }
+.setup-dates { margin-top: 28px; }
 .step-missing { margin-top: 12px; color: #8a6500; font-size: 13px; text-align: right; }
 .setup-privacy { margin-top: 17px; color: #9a898b; font-size: 11px; line-height: 1.5; text-align: center; }
 .setup-privacy span { margin-right: 7px; color: #b36c67; font-family: "Space Mono"; font-size: 10px; font-weight: 700; letter-spacing: .08em; }
@@ -368,6 +369,33 @@ h1, h2, p { margin: 0; }
 .notes-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 28px; margin-top: 10px; }
 .notes-grid > div { display: grid; grid-template-columns: 30px 1fr; gap: 12px; align-items: center; padding: 12px 0; border-top: 1px solid #ece2df; }
 .notes-grid strong, .notes-grid small { display: block; }.notes-grid strong { font-size: 15px; }.notes-grid small { margin-top: 3px; color: #89777a; font-size: 13px; }
+/* "Apply" sits next to "Compared with your preferences" and opens the e-mail draft. */
+.apply-row { display: grid; grid-template-columns: minmax(0, 1fr) 250px; gap: 18px; align-items: stretch; margin-top: 18px; }
+.apply-row.solo { grid-template-columns: minmax(0, 1fr); }
+.apply-row .listing-notes { margin-top: 0; }
+.apply-row + .result-layout, .email-card + .result-layout { margin-top: 26px; }
+.apply-box { display: flex; flex-direction: column; gap: 12px; padding: 22px; border: 1px solid #d4c7c4; background: #fffaf6; }
+.apply-box small { color: #89777a; font-size: 13px; line-height: 1.5; }
+.apply-button { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; padding: 14px 16px; border: 0; background: #e55242; color: #fff9f3; font: 700 17px "Manrope", sans-serif; text-align: left; box-shadow: 4px 4px 0 #4c2730; cursor: pointer; }
+.apply-button:hover, .apply-button.active { box-shadow: 4px 4px 0 #ffc857; }
+.apply-button:disabled { opacity: .45; cursor: not-allowed; box-shadow: none; }
+.apply-row.solo .apply-box { flex-direction: row; flex-wrap: wrap; align-items: center; }
+.apply-row.solo .apply-button { min-width: 200px; }
+.apply-row.solo .apply-box small { flex: 1 1 260px; }
+.email-editor { display: block; width: 100%; max-width: 760px; margin-top: 18px; padding: 14px 16px; border: 1px solid #d9cecb; border-radius: 0; outline: 0; background: #fffdf9; color: #4c2730; font: 16px/1.7 "Manrope", sans-serif; resize: vertical; }
+.email-editor:focus { border-color: #e55242; box-shadow: 2px 2px 0 #ffd1ca; }
+.email-editor[readonly] { opacity: .6; }
+.stale-note { max-width: 760px; margin-top: 16px; padding: 10px 13px; border-left: 4px solid #ffc857; background: #fff6df; color: #6c565a; font-size: 14px; line-height: 1.5; }
+.stale-dot { color: #ffc857; }
+.generated-head .update-translation { padding: 6px 12px; border: 1px solid #4c2730; background: #ffc857; color: #4c2730; font-size: 13px; }
+.generated-head .close-draft { display: grid; place-items: center; padding: 4px; border: 0; color: #6d5257; }
+.email-notice { display: block; max-width: 760px; margin-top: 12px; color: #4c2730; font-size: 14px; font-weight: 600; }
+.email-send { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 18px; }
+.email-send small { color: #806f72; font-size: 13px; }
+.send-button { padding: 13px 18px; border: 0; background: #4c2730; color: #fff9f3; font: 700 15px "Manrope", sans-serif; box-shadow: 4px 4px 0 #e55242; cursor: pointer; }
+.send-button:hover { box-shadow: 4px 4px 0 #ffc857; }
+.send-button:disabled { opacity: .45; cursor: wait; }
+@media (max-width: 760px) { .apply-row { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 640px) { .notes-grid { grid-template-columns: 1fr; } }
 .fit-list { margin-top: 22px; }
 .fit-list > div { display: grid; grid-template-columns: 30px 1fr; gap: 12px; align-items: center; padding: 13px 0; border-top: 1px solid #dde1db; }
@@ -696,3 +724,43 @@ h1, h2, p { margin: 0; }
   .drawer-input button { min-width: 44px; min-height: 44px; }
   .text-input input { align-self: stretch; min-height: 44px; }
 }
+
+/* User test: the "Feedback" button in the bottom-right corner and its questionnaire (src/Feedback.tsx). */
+.feedback-button {
+  position: fixed; z-index: 40; right: 20px; bottom: 20px; padding: 10px 16px; border: 0;
+  background: #4c2730; color: #fff9f3; box-shadow: 3px 3px 0 #ffc857; font-size: 14px; font-weight: 700;
+}
+.feedback-button:hover { transform: translate(1px, 1px); box-shadow: 2px 2px 0 #ffc857; }
+.feedback-button:focus-visible { outline: 2px solid #e55242; outline-offset: 3px; }
+/* A floated legend behaves like a normal heading instead of sitting in the fieldset's border. */
+.likert { min-width: 0; margin: 0; padding: 0; border: 0; }
+.likert { padding: 12px 0 14px; }
+.likert + .likert { border-top: 1px solid #f0e6e3; }
+.likert legend { float: left; width: 100%; margin-bottom: 10px; padding: 0; font-size: 14px; line-height: 1.5; }
+.likert-scale { clear: both; display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+/* Yes / Maybe / No and similar: the same buttons with words (columns set per question). */
+.choice-scale { clear: both; display: grid; gap: 6px; }
+.choice-scale .likert-option { padding: 0 6px; font-size: 13px; text-align: center; }
+.likert-option {
+  position: relative; display: grid; height: 40px; place-items: center; border: 1px solid #d3c7c4;
+  background: rgba(255, 255, 255, .48); font-size: 14px; font-weight: 700; cursor: pointer;
+}
+.likert-option input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.likert-option:hover { border-color: #e55242; }
+.likert-option.chosen { border-color: #e55242; background: #e55242; color: #fff9f3; }
+.likert-option:has(input:focus-visible) { outline: 2px solid #4c2730; outline-offset: 2px; }
+.likert-ends { display: flex; justify-content: space-between; margin-top: 5px; color: #8b797c; font-size: 11px; }
+.feedback-comment {
+  width: 100%; padding: 10px 12px; border: 1px solid #d3c7c4; background: #fff; color: inherit; font: inherit; font-size: 15px; resize: vertical;
+}
+.feedback-comment:focus { outline: 2px solid #e55242; outline-offset: 1px; }
+.feedback-error { margin-top: 14px; padding: 10px 12px; background: #fff0b5; color: #6e5100; font-size: 14px; }
+.feedback-thanks { padding-top: 18px; font-size: 15px; line-height: 1.6; }
+/* Group B sees only the reply level, so the panel with the facts is gone. */
+.result-layout.level-only { grid-template-columns: 1fr; }
+@media (max-width: 760px) {
+  .feedback-button { right: 16px; bottom: max(16px, env(safe-area-inset-bottom)); }
+  .toast { bottom: 72px; max-width: calc(100% - 32px); } /* above the Feedback button */
+  .feedback-drawer .drawer-status { display: block; font-size: 12px; } /* says why "Send" is still greyed out */
+}
+@media (pointer: coarse) { .likert-option { height: 44px; } }

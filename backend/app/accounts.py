@@ -23,6 +23,7 @@ from pydantic import BaseModel, Field
 from . import db
 from .config import ALLOWED_EMAILS, INVITE_CODE, PRIVATE, SECURE_COOKIES, SESSION_DAYS
 from .site_gate import ENABLED as SITE_GATE
+from .site_gate import current_tester
 
 COOKIE = "flatty_session"
 SCRYPT_N, SCRYPT_R, SCRYPT_P = 2**14, 8, 1
@@ -85,9 +86,10 @@ def require_user(user: dict | None = Depends(current_user)) -> dict:
     return user
 
 
-def guard(user: dict | None = Depends(current_user)) -> None:
-    """For data endpoints: open on a local machine, log-in only during a private test."""
-    if PRIVATE and user is None:
+def guard(request: Request, user: dict | None = Depends(current_user)) -> None:
+    """For data endpoints: open on a local machine, log-in only during a private test. A tester
+    in the user test (app/tester_codes.py) has no account and doesn't need one."""
+    if PRIVATE and user is None and current_tester(request) is None:
         raise _error(401, "login_required", "Flatty is in a private test. Please log in.")
 
 
@@ -114,9 +116,10 @@ def public_user(user: dict) -> dict:
     }
 
 
-def session_info(user: dict | None) -> dict:
+def session_info(user: dict | None, tester: dict | None = None) -> dict:
     return {"user": public_user(user) if user else None, "private": PRIVATE, "inviteRequired": bool(INVITE_CODE),
-            "siteGate": SITE_GATE}  # behind the developer password (app/site_gate.py): the app offers "Lock site"
+            "siteGate": SITE_GATE,  # behind the developer password (app/site_gate.py): the app offers "Lock site"
+            "tester": tester}  # {"id": "T03", "group": "A"} during the user test (app/tester_codes.py)
 
 
 class Credentials(BaseModel):
@@ -132,8 +135,8 @@ router = APIRouter(prefix="/api/auth")
 
 
 @router.get("/me")
-def me(user: dict | None = Depends(current_user)):
-    return session_info(user)
+def me(request: Request, user: dict | None = Depends(current_user)):
+    return session_info(user, current_tester(request))
 
 
 @router.post("/register", status_code=201)

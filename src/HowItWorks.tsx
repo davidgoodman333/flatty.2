@@ -4,6 +4,8 @@ import Icon from "./Icon";
 type Props = {
   /** "Start matching" for newcomers, "Back to your search" once a search exists. */
   ctaLabel: string;
+  /** User test, group B: show only the reply level, without the percentage and the facts behind it. */
+  levelOnly?: boolean;
   onStart: () => void;
 };
 
@@ -81,7 +83,7 @@ const EMAILS = [
   { key: "German", label: "Deutsch", greeting: "Guten Tag", closing: "Freundliche Grüsse" },
 ];
 
-export default function HowItWorks({ ctaLabel, onStart }: Props) {
+export default function HowItWorks({ ctaLabel, levelOnly = false, onStart }: Props) {
   // One clock drives every demo. With "reduce motion" switched on, the demos stand still.
   const [still] = useState(reducedMotion);
   const [tick, setTick] = useState(0);
@@ -161,8 +163,8 @@ export default function HowItWorks({ ctaLabel, onStart }: Props) {
             <h3>Estimates your reply chance</h3>
             <p>Who is renting, what the listing says and your own situation show how likely an answer is.</p>
             <div className={`tree-demo demo-reply ${reply.level}`} aria-hidden="true" key={reply.level}>
-              <div><span className="demo-status">{reply.label}</span><strong>{reply.score}%</strong></div>
-              <ul>{reply.reasons.map(([sign, text]) => <li key={text}><b>{sign}</b>{text}</li>)}</ul>
+              <div><span className="demo-status">{reply.label}</span>{!levelOnly && <strong>{reply.score}%</strong>}</div>
+              {!levelOnly && <ul>{reply.reasons.map(([sign, text]) => <li key={text}><b>{sign}</b>{text}</li>)}</ul>}
             </div>
           </Reveal>
         </div>
