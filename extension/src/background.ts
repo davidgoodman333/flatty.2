@@ -81,6 +81,14 @@ function toCall(request: ApiRequest): Call | ApiFailure {
         body: { kind: "email", listing: request.listing, profile: request.profile, language: request.language },
         timeout: TIMEOUT_MS.generate,
       };
+    case "translateEmail":
+      // The student's edited e-mail in the other language (needs the local AI: 503 ai_offline without it).
+      return {
+        method: "POST",
+        path: "/api/translate-email",
+        body: { text: request.text, source: request.source, target: request.target, listing: request.listing },
+        timeout: TIMEOUT_MS.generate,
+      };
   }
 }
 

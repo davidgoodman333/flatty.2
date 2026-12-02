@@ -1,15 +1,17 @@
 // What Flatty says about the listing: the same facts and wording as the web app's listing page.
+import type { ReactNode } from "react";
 import type { Apartment } from "../../../src/api";
 import Icon from "../../../src/Icon";
 import {
-  NO_REASONS, REPLY_NOTE, SHARES_NOTE, WEIGHTS_NOTE, WISHES_NOTE, WISH_UNKNOWN,
+  NO_REASONS, REPLY_NOTE, REPLY_NOTE_LEVEL_ONLY, SIGNS_NOTE, WEIGHTS_NOTE, WISHES_NOTE, WISH_UNKNOWN,
   riskAdvice, riskHeadline, riskLevel, riskTextNote, signedShare,
 } from "./wording";
 
 /** `titleEngine`: who wrote the English title (from /api/translate-title: a model name, or "template" for
  * the glossary); null while it is still being translated; "" if the translation failed and the card's
- * own title is shown. */
-type Props = { listing: Apartment; titleEngine: string | null; pageUrl: string; siteName: string };
+ * own title is shown. `levelOnly`: a user-test participant in group B, who sees only the reply level, as in the
+web app. `children`: the e-mail draft, shown last. */
+type Props = { listing: Apartment; titleEngine: string | null; pageUrl: string; siteName: string; levelOnly: boolean; children?: ReactNode };
 
 function titleLabel(listing: Apartment, engine: string | null): string {
   if (engine === null) return "Translating the title…";
@@ -28,7 +30,7 @@ function titleLabel(listing: Apartment, engine: string | null): string {
 // straight-line distance (backend/app/geo.py). Far from Bern, both are rough, so the panel says so.
 const FAR_FROM_BERN_MINUTES = 60;
 
-export default function Result({ listing, titleEngine, pageUrl, siteName }: Props) {
+export default function Result({ listing, titleEngine, pageUrl, siteName, levelOnly, children }: Props) {
   const risk = riskLevel(listing.risk);
   const showOriginal = listing.originalTitle && listing.originalTitle.trim().toLowerCase() !== listing.title.trim().toLowerCase();
   const label = titleLabel(listing, titleEngine);
@@ -55,21 +57,21 @@ export default function Result({ listing, titleEngine, pageUrl, siteName }: Prop
         <span className="step-code">WILL THE LANDLORD REPLY?</span>
         <div className="score-row">
           <h2>{listing.replyLabel}.</h2>
-          <div className="score-box"><strong>{Math.round(listing.replyScore * 100)}</strong><span>%</span></div>
+          {!levelOnly && <div className="score-box"><strong>{Math.round(listing.replyScore * 100)}</strong><span>%</span></div>}
         </div>
-        <p>{REPLY_NOTE}</p>
+        <p>{levelOnly ? REPLY_NOTE_LEVEL_ONLY : REPLY_NOTE}</p>
       </section>
-      <section className="card">
+      {!levelOnly && <section className="card">
         <h2>What affects your reply chance</h2>
         {listing.reasons.length > 0 ? (
           <>
-            <p className="fit-empty">{SHARES_NOTE}</p>
+            <p className="fit-empty">{SIGNS_NOTE}</p>
             <div className="fit-list">
               {listing.reasons.map((reason) => (
                 <div key={reason.title}>
                   {reason.tone === "warn" ? <span className="fit-icon warn">!</span> : <span className="fit-icon yes"><Icon name={reason.icon} size={15} /></span>}
                   <p><strong>{reason.title}</strong><small>{reason.detail}</small></p>
-                  <span className={`share ${reason.tone}`}>{signedShare(reason)}</span>
+                  <span aria-label={reason.tone === "warn" ? "Lowers your chance" : "Raises your chance"} className={`share ${reason.tone}`}>{signedShare(reason)}</span>
                 </div>
               ))}
             </div>
@@ -78,7 +80,7 @@ export default function Result({ listing, titleEngine, pageUrl, siteName }: Prop
           <p className="fit-empty">{NO_REASONS}</p>
         )}
         <p className="fit-empty">{WEIGHTS_NOTE}</p>
-      </section>
+      </section>}
 
       <section className={`risk-panel ${risk.tone}`}>
         <div className="risk-top">
@@ -137,6 +139,8 @@ export default function Result({ listing, titleEngine, pageUrl, siteName }: Prop
           </div>
         </section>
       )}
+
+      {children}
     </div>
   );
 }
