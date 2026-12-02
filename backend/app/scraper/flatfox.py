@@ -40,9 +40,14 @@ def fetch_details(client: PoliteClient, pks: list[int]) -> list[dict]:
 
 
 def fetch_one(client: PoliteClient, pk: int) -> dict | None:
-    """One listing, or None if Flatfox no longer has it at all."""
-    response = client.get(f"{BASE}/api/v1/public-listing/{pk}/", params={"expand": "images"}, missing_ok=True)
-    return None if response.status_code in (404, 410) else response.json()
+    """One listing, or None if it isn't online (the list endpoint leaves out rented or withdrawn ones).
+
+    Read through the list endpoint, like the scraper. Flatfox's detail endpoint (/public-listing/{pk}/)
+    gives automated clients altered facts (higher rent, an extra room, other house numbers and
+    postcodes, edited text), while browsers get the real ones (checked 30 November 2026).
+    """
+    results = fetch_details(client, [pk])
+    return results[0] if results else None
 
 
 def is_active(raw: dict | None) -> bool:

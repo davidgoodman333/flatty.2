@@ -622,23 +622,192 @@ BERN_PRESERVED = {
 }
 
 
+GERMAN_INDICATORS = re.compile(
+    r"\b(zimmer|wohnung|wohnungen|wg|whg|altbau|neubau|dachwohnung|möbliert|nachmieter|"
+    r"untermiete|befristet|sofort|per sofort|ab sofort|ruhige|helle|schöne|grosszügige|"
+    r"zentrale|mit|und|für|im|am|an der|in der|nähe|sanierte|erstbezug|zu vermieten|"
+    r"einfamilienhaus|grosszügig|gemütlich|stadtnähe|gesucht|balkon|garten)\b|[äöüÄÖÜß]",
+    re.IGNORECASE,
+)
+ENGLISH_INDICATORS = re.compile(
+    r"\b(apartment|flat|room|bedroom|studio|bright|quiet|furnished|available|near|shared flat|"
+    r"sublet|spacious|student|cosy|temporary|historic|looking for|flatmate|long-term)\b",
+    re.IGNORECASE,
+)
+
+
 def is_already_english(title: str) -> bool:
     """True if the title is already predominantly in English and contains no German indicators."""
     if not title:
         return True
-    german_indicators = re.compile(
-        r"\b(zimmer|wohnung|wohnungen|wg|whg|altbau|neubau|dachwohnung|möbliert|nachmieter|"
-        r"untermiete|befristet|sofort|per sofort|ab sofort|ruhige|helle|schöne|grosszügige|"
-        r"zentrale|mit|und|für|im|am|an der|in der|nähe|sanierte|erstbezug|zu vermieten|"
-        r"einfamilienhaus|grosszügig|gemütlich|stadtnähe|gesucht|balkon|garten)\b|[äöüÄÖÜß]",
-        re.IGNORECASE,
-    )
-    english_indicators = re.compile(
-        r"\b(apartment|flat|room|bedroom|studio|bright|quiet|furnished|available|near|shared flat|"
-        r"sublet|spacious|student|cosy|temporary|historic|looking for|flatmate|long-term)\b",
-        re.IGNORECASE,
-    )
-    return bool(english_indicators.search(title)) and not bool(german_indicators.search(title))
+    return bool(ENGLISH_INDICATORS.search(title)) and not bool(GERMAN_INDICATORS.search(title))
+
+
+# --- French titles -------------------------------------------------------------------------
+# Listings from the French-speaking part of Switzerland (and a few in Bern) have French titles.
+# The German steps in translate_property_title work word by word, which doesn't fit French
+# (adjectives follow the noun, articles and prepositions differ) and used to give mixed titles
+# such as "Apparemment 1-room apartment et demi". French titles therefore get their own phrase
+# rules, and are only returned translated if every word was understood. Otherwise the original
+# title is returned unchanged: an untranslated title is honest, a half-translated one misleads.
+
+# Words that mark a title as French (a German indicator overrides them).
+FRENCH_INDICATORS = re.compile(
+    r"\b(appartements?|appart|chambres?|pièces?|logements?|maison|colocation|collocation|coloc|louer|loue|"
+    r"sous-loue|cherche|recherche|meublée?s?|lumineux|lumineuse|spacieux|spacieuse|immédiatement|disponible|"
+    r"proche|attique|rez-de-chaussée|étage|cuisine|jardin|balcon|ensoleillée?|magnifique|"
+    r"et demie?|à louer|centre-ville|calmes?|indépendante?s?|rénovée?s?|jolie?|vieille|"
+    r"étudiante?s?|libre|dès|lac|vue)\b",
+    re.IGNORECASE,
+)
+# Small words that only French titles have. If the French rules can't translate a title that has
+# one, it is returned unchanged; without one, it may be German after all ("Charmante 2-Zimmerwohnung")
+# and goes through the German steps as before.
+FRENCH_FUNCTION_WORDS = re.compile(r"\b(?:à|et|du|pour|avec|une|dans|chez|sur)\b|[éèêàçù]", re.IGNORECASE)
+
+_N = r"(\d+(?:\.5)?)"  # a room count after FRACTIONS ("3,5" and "3 ½" are already "3.5")
+_ROOMS = r"(?:pièces?|pces?|p\.)"
+_HOME = r"(?:appartement|appart\.?)"
+_OF = r"(?:de\s+la\s+|de\s+l['’]|du\s+|des\s+|de\s+|d['’])"
+
+# Applied in this order, case-insensitively, to the whole title.
+FRENCH_RULES = [
+    # Room counts written out: "1 pièce et demie", "une pièce et demi", "trois pièces".
+    (rf"\b(\d+)\s*{_ROOMS}\s+et\s+demie?\b", r"\1.5 pièces"),
+    (r"\b(\d+)\s+et\s+demie?\s+pièces?\b", r"\1.5 pièces"),
+    (r"\bune?\s+pièces?\s+et\s+demie?\b", "1.5 pièces"),
+    (r"\bune\s+pièce\b", "1 pièce"),
+    (r"\bdeux\s+pièces\b", "2 pièces"), (r"\btrois\s+pièces\b", "3 pièces"),
+    (r"\bquatre\s+pièces\b", "4 pièces"), (r"\bcinq\s+pièces\b", "5 pièces"),
+    # Someone looking for a home (these ads exist on Flatfox too).
+    (r"\b(?:je\s+)?(?:re)?cherche\s+(?:une\s+)?(?:colocation|collocation|coloc)\b", "looking for a flatshare"),
+    (r"\b(?:je\s+)?(?:re)?cherche\s+une?\s+", "looking for a "),
+    (r"\b(?:je\s+)?(?:re)?cherche\s+", "looking for "),
+    (r"\b1er\b(?!\s+étage)", "1"),  # "dès le 1er janvier"
+    # A room is one room: "chambre individuelle 1 pièce" is a single room, not a 1-room flat.
+    (rf"\b(chambres?(?:\s+individuelles?|\s+doubles?|\s+meublées?)?)\s+(?:de\s+)?1\s*{_ROOMS}", r"\1"),
+    # Homes with a room count.
+    (rf"\b{_HOME}((?:\s+[a-zéèêàâîôûç]+){{0,2}}?)\s+de\s+{_N}\s*{_ROOMS}", r"\2-room apartment\1"),
+    (rf"\b{_HOME}\s+{_N}\s*{_ROOMS}", r"\1-room apartment"),
+    (rf"\b{_N}\s*{_ROOMS}\s+{_HOME}\b", r"\1-room apartment"),
+    (rf"\b{_N}\s+{_HOME}\b", r"\1-room apartment"),
+    (rf"\blogements?\s+(?:de\s+)?{_N}\s*{_ROOMS}", r"\1-room apartment"),
+    (rf"\bstudio\s+(?:de\s+)?{_N}\s*{_ROOMS}", r"\1-room studio"),
+    (rf"\bmaison\s+individuelle\s+(?:de\s+)?{_N}\s*{_ROOMS}", r"\1-room detached house"),
+    (rf"\bmaison\s+(?:de\s+)?{_N}\s*{_ROOMS}", r"\1-room house"),
+    (rf"\bduplex\s+(?:de\s+)?{_N}\s*{_ROOMS}", r"\1-room duplex"),
+    (rf"\battique\s+(?:de\s+)?{_N}\s*{_ROOMS}", r"\1-room penthouse"),
+    (rf"\bvilla\s+(?:de\s+)?{_N}\s*{_ROOMS}", r"\1-room villa"),
+    (rf"\b{_N}\s*{_ROOMS}", r"\1-room apartment"),
+    # Rooms and shared flats.
+    (r"\bchambres?\s+(?:dans\s+(?:une\s+)?|en\s+)(?:colocation|collocation|coloc)\b", "room in a shared flat"),
+    (r"\bchambres?\s+individuelles?\b", "single room"),
+    (r"\bchambres?\s+doubles?\b", "double room"),
+    (r"\bchambres?\s+(?:d['’]|pour\s+)étudiante?s?\b", "student room"),
+    (r"\bchambres\b", "rooms"), (r"\bchambre\b", "room"),
+    (r"\b(?:colocation|collocation|coloc)\b", "shared flat"),
+    (r"\bcolocataires?\b", "flatmate"),
+    # Other kinds of home.
+    (r"\bmaison\s+individuelle\b", "detached house"), (r"\bmaison\b", "house"),
+    (r"\bappartements\b", "apartments"), (rf"\b{_HOME}", "apartment"),
+    (r"\blogements?\b", "home"), (r"\battique\b", "penthouse"),
+    # Renting.
+    (r"\b(?:à\s+)?sous-louer\b|\ben\s+sous-location\b|\bsous-location\b|\b(?:je\s+)?sous-loue\b", "sublet"),
+    (r"\bà\s+louer\b", "for rent"), (r"\b(?:je\s+)?loue\b", "for rent"),
+    (r"\bà\s+l['’]année\b|\blongue\s+durée\b", "long-term"), (r"\bcourte\s+durée\b", "short-term"),
+    (r"\btemporaire\b", "temporary"),
+    # Furnishing and qualities. The order of nouns and adjectives is fixed further down.
+    (r"\b(?:partiellement|en\s+partie|semi-)\s*meublée?s?\b", "partly furnished"),
+    (r"\bnon[\s-]+meublée?s?\b", "unfurnished"), (r"\bmeublée?s?\b", "furnished"),
+    (r"\blumineu(?:x|se|ses)\b", "bright"), (r"\bspacieu(?:x|se|ses)\b", "spacious"),
+    (r"\bau\s+calme\b", "in a quiet area"), (r"\bensoleillée?s?\b", "sunny"), (r"\bcalmes?\b", "quiet"), (r"\brénovée?s?\b", "renovated"),
+    (r"\bneu(?:f|ve|ves)\b", "new"), (r"\bmodernes?\b", "modern"), (r"\bcharmante?s?\b", "charming"),
+    (r"\bmagnifiques?\b", "beautiful"), (r"\bsuperbes?\b", "superb"), (r"\bjolie?s?\b", "nice"),
+    (r"\bbel(?:le)?s?\b|\bbeaux?\b", "beautiful"), (r"\bgrande?s?\b", "large"), (r"\bpetite?s?\b", "small"),
+    (r"\bagréables?\b", "pleasant"), (r"\bconfortables?\b", "comfortable"), (r"\bidéale?s?\b", "ideal"),
+    (r"\bpratiques?\b", "practical"), (r"\bindépendante?s?\b", "self-contained"), (r"\bcosy\b", "cosy"),
+    (r"\bde\s+(?:haut\s+)?standing\b", "high-end"),
+    # Rooms, fittings and outdoor space.
+    (r"\bcuisine\s+(?:agencée|équipée)\b", "fitted kitchen"), (r"\bcuisine\b", "kitchen"),
+    (r"\bsalles?\s+de\s+bains?\b|\bsdb\b", "bathroom"), (r"\bdouche\b", "shower"),
+    (r"\bbalcons?\b", "balcony"), (r"\bterrasses?\b", "terrace"), (r"\bjardins?\b", "garden"),
+    (r"\bvue\s+(?:sur\s+(?:le\s+)?)?lac\b", "lake view"), (r"\bvue\s+(?:sur\s+(?:les\s+)?)?(?:alpes|montagnes)\b", "mountain view"),
+    (r"\bvue\b", "view"), (r"\bcave\b", "cellar"), (r"\bascenseur\b", "lift"),
+    (r"\bplaces?\s+de\s+parc\b|\bparking\b", "parking"), (r"\bgarage\b", "garage"),
+    (r"\brez-de-chaussée\b", "ground floor"),
+    (r"\b1(?:er|re)\s+étage\b", "1st floor"), (r"\b2(?:e|ème)\s+étage\b", "2nd floor"),
+    (r"\b3(?:e|ème)\s+étage\b", "3rd floor"), (r"\b(\d+)(?:e|ème)\s+étage\b", r"\1th floor"), (r"\bétage\b", "floor"),
+    # Where and when.
+    (r"\bà\s+(\d+)\s*min(?:utes?)?\s+(?:de\s+la\s+|de\s+l['’]|du\s+|des\s+)", r"\1 min from the "),
+    (rf"\bà\s+(\d+)\s*min(?:utes?)?\s+{_OF}?", r"\1 min from "),
+    (rf"\b(?:proche|près)\s+{_OF}?gare\b", "near the station"), (rf"\b(?:proche|près)\s+{_OF}?(?:université|uni|epfl|unil)\b", "near the university"),
+    (rf"\b(?:proche|près)\s+{_OF}?", "near "),
+    (r"\bcentre[\s-]+ville\b", "town centre"), (r"\bau\s+centre\b", "in the centre"), (r"\bcentre\b", "centre"),
+    (r"\b(?:en|dans\s+la)\s+vie(?:i)?lle[\s-]+ville\b", "in the old town"), (r"\bvie(?:i)?lle[\s-]+ville\b", "old town"),
+    (r"\bgare\b", "station"), (r"\buniversité\b", "university"), (r"\bquartier\b", "district"), (r"\bville\b", "town"),
+    (r"\bberne\b", "Bern"), (r"\bgenève\b", "Geneva"),
+    (r"\bdisponible\s+(?:immédiatement|de\s+suite|tout\s+de\s+suite)\b|\b(?:de\s+suite|tout\s+de\s+suite|immédiatement)\b", "available immediately"),
+    (r"\bdisponible\s+dès\s+(?:le\s+)?\b", "available from "), (r"\bdès\s+(?:le\s+)?\b", "from "),
+    (r"\bdisponibles?\b|\blibres?\b", "available"), (r"\bà\s+convenir\b", "by arrangement"),
+    (r"\bcharges\s+(?:comprises|incluses)\b|\bcc\b", "incl. utilities"), (r"\bpar\s+mois\b", "per month"),
+    (r"\bpour\s+étudiante?s?\b", "for students"), (r"\bétudiante?s?\b", "students"),
+    (r"\bjanvier\b", "January"), (r"\bfévrier\b", "February"), (r"\bmars\b", "March"), (r"\bavril\b", "April"),
+    (r"\bmai\b", "May"), (r"\bjuin\b", "June"), (r"\bjuillet\b", "July"), (r"\baoût\b", "August"),
+    (r"\bseptembre\b", "September"), (r"\boctobre\b", "October"), (r"\bnovembre\b", "November"), (r"\bdécembre\b", "December"),
+    # Small words, last.
+    (r"\bet\b", "and"), (r"\bavec\b", "with"), (r"\bsans\b", "without"), (r"\bpour\b", "for"),
+    (r"\bdans\b|\ben\b", "in"), (r"\bsur\b", "on"), (r"\btrès\b", "very"),
+    (r"\bau(?:x)?\b", "in the"), (r"(?:\s|^)à(?=\s)", " in"),
+    (rf"(?:\s|^){_OF}", " of "), (r"\b(?:les?|la)\s+|\bl['’]", ""), (r"\bune?\b", "a"),
+]
+
+# French adjectives follow the noun ("appartement lumineux"); English puts them first.
+_ADJECTIVES = (r"(?:partly furnished|unfurnished|furnished|bright|spacious|sunny|quiet|renovated|new|modern|charming|"
+               r"beautiful|superb|nice|large|small|pleasant|comfortable|ideal|practical|self-contained|cosy|high-end)")
+_NOUNS = r"(?:(?:\d+(?:\.5)?-room\s+)?(?:apartments?|rooms?|studio|house|home|penthouse|duplex|villa|loft|shared flat))"
+_REORDER = re.compile(rf"\b({_NOUNS})((?:,?\s+(?:and\s+)?{_ADJECTIVES})+)\b", re.IGNORECASE)
+
+# Every word of a translated French title must be one of these (or a place name), otherwise the
+# title wasn't fully understood and is returned unchanged.
+_FRENCH_OUTPUT_WORDS = {
+    word.lower()
+    for _, replacement in FRENCH_RULES
+    for word in re.findall(r"[^\W\d_]+", replacement)
+    if word.lower() not in ("pièce", "pièces")  # an intermediate step, not English
+} | {"apartment", "room", "rooms", "studio", "house", "villa", "duplex", "loft", "penthouse", "min", "chf", "fr", "m", "max",
+     "flatshare", "a", "an", "the", "of", "near", "from", "per", "month", "incl", "utilities", "to"}
+
+
+def _translate_french(title: str) -> str | None:
+    """The English title, or None if part of it wasn't understood."""
+    text = title
+    for pattern, repl in FRACTIONS:
+        text = re.sub(pattern, repl, text, flags=re.IGNORECASE)
+    for pattern, repl in FRENCH_RULES:
+        text = re.sub(pattern, repl, text, flags=re.IGNORECASE)
+    text = re.sub(r"\s+", " ", text).strip()
+
+    def reorder(match: re.Match) -> str:
+        adjectives = re.sub(r",?\s+and\s+|,\s*", " ", match.group(2)).strip()
+        return f"{adjectives} {match.group(1).lower()}"
+
+    text = _REORDER.sub(reorder, text)
+    text = re.sub(r"\ba (?=[aeiou])", "an ", text)
+    text = re.sub(r"\s+([,.:;!?])", r"\1", text)
+    text = re.sub(r"^[/\\|,;:–— -]+|[,;:–— -]+$", "", text).strip()
+
+    words = list(re.finditer(r"[^\W\d_]+", text))
+    for index, match in enumerate(words):
+        word = match.group(0)
+        if word.lower() in _FRENCH_OUTPUT_WORDS or word.lower() in BERN_PRESERVED:
+            continue
+        # A capitalised word is a place or a name ("St-Sulpice NE", "Lausanne"), except the first
+        # word, which is capitalised anyway, unless punctuation follows it ("Lausanne: …").
+        followed_by_punctuation = re.match(r"\s*[,:–—-]", text[match.end():]) is not None
+        if word[0].isupper() and (index > 0 or followed_by_punctuation):
+            continue
+        return None
+    return text[0].upper() + text[1:] if text else None
 
 
 def translate_property_title(title: str) -> str:
@@ -646,6 +815,13 @@ def translate_property_title(title: str) -> str:
     if not title or not title.strip():
         return ""
     text = title.strip()
+    if FRENCH_INDICATORS.search(text) and not GERMAN_INDICATORS.search(text):
+        # French: translated completely, or not at all (see FRENCH_RULES).
+        french = _translate_french(text)
+        if french:
+            return french
+        if FRENCH_FUNCTION_WORDS.search(text):
+            return text
     if is_already_english(text):
         return text
 
