@@ -1,6 +1,6 @@
 Flatty user test T12: transcript (15:49 to 35:06)
 
-Teams call, 2 December 2026. Interviewer: Bozhidar Chobanov.
+Teams call. Interviewer: Bozhidar Chobanov.
 Tester: T12, the same participant as student interview S06 (../students/Flatty_Transcript_S06.txt); the test followed the interview in the same call. Answers: ../../completed/user_testing/Flatty_Interviews_T12.xlsx.
 Transcribed automatically by Microsoft Teams and left as transcribed (mis-hearings such as "Burn" for Bern or "Emo Scout" for ImmoScout24 are kept). Anonymised: the participant's name and home university are removed.
 
