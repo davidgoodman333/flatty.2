@@ -109,12 +109,14 @@ export const COUNTRIES = [
   "Other",
 ];
 
-export const APARTMENT_TYPES: [string, string][] = [
-  ["Shared apartment", "A room with flatmates"],
-  ["Studio", "A compact place for one"],
-  ["Proper flat", "Your own full apartment"],
-  ["2-person flat", "Space for two people"],
-  ["3-person flat", "Space for three people"],
+// [stored value, name shown, hint]. The values stay as they are (saved profiles and backend/app/matching.py
+// TYPE_CHOICES use them); the names are the same as in the filter and on the listing page: Room, Studio, Flat.
+export const APARTMENT_TYPES: [string, string, string][] = [
+  ["Shared apartment", "Room", "A room with flatmates, shared kitchen"],
+  ["Studio", "Studio", "A compact place for one, own kitchen and bathroom"],
+  ["Proper flat", "Flat", "Your own whole flat"],
+  ["2-person flat", "Flat for 2", "Space for two people"],
+  ["3-person flat", "Flat for 3", "Space for three people"],
 ];
 
 export const SUPPORT_QUESTIONS: [key: "hasGuarantor" | "hasViewingPerson" | "hasSwissNumber" | "hasSwissBank" | "hasResidencePermit", label: string][] = [

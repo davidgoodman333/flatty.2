@@ -16,11 +16,10 @@ from pydantic import BaseModel, Field
 
 from . import accounts, db, llm, llm_worker, refresher, site_gate, user_test, wishes
 from .config import RECHECK_MINUTES, STATIC_DIR
-from .matching import card, search
+from .matching import DESCRIPTION_MAX, DESCRIPTION_SOURCES, card, search
 from .ml.features import market_stats
 from .ml.models import QualityModel
-from .ml.models import load_risk_model
-from .scoring import assess
+from .scoring import RISK_VERSION, assess
 from .scraper import flatfox, unibe
 from .scraper.compliance import PoliteClient, ScrapeBlocked
 from .scraper.sources import SOURCES, source_for_url
@@ -91,6 +90,7 @@ class Filters(BaseModel):
     maxRisk: int | None = None
     rental: str = Field("any", pattern="^(any|permanent|temporary)$")
     withPhotos: bool = False
+    womenOnly: bool = False  # only homes that ask for a woman
     availableBy: str | None = None  # the student needs the home from this date
     neededUntil: str | None = None  # ... until this date (empty = open-ended)
     # Area on the map: only listings within radiusKm of this point.
@@ -130,7 +130,7 @@ class TranslateEmailRequest(BaseModel):
     text: str = Field(min_length=1, max_length=4000)
     source: str = Field(pattern="^(English|German)$")
     target: str = Field(pattern="^(English|German)$")
-    listing: dict | None = None  # its title is used in the translated e-mail
+    listing: dict | None = None  # how the translated e-mail names the listing: type and area, or its title
 
 
 class PreferencesRequest(BaseModel):
@@ -152,8 +152,7 @@ def _load() -> tuple[list[dict], dict, dict | None]:
 @app.get("/api/health")
 def health():
     listings, market, last_run = _load()
-    risk_model = load_risk_model()
-    risk_version = risk_model.version if risk_model else "rules-v0 (model not trained yet)"
+    risk_version = RISK_VERSION
     return {
         "ok": True,
         "listings": len(listings),
@@ -357,6 +356,22 @@ def translate_email(request: TranslateEmailRequest):
         raise HTTPException(status_code=503, detail={
             "code": "ai_offline",
             "message": "Flatty's local AI isn't running, so it can't translate your changes. Edit the other version by hand.",
+        })
+    return result
+
+
+@app.post("/api/listings/{listing_id:path}/translate-description", dependencies=GUARDED)
+def translate_description(listing_id: str):
+    """The listing's description in English, by the local AI (the listing page's "Translate into English")."""
+    with db.connect() as conn:
+        listing = db.get_listing(conn, listing_id)
+    if not listing or listing["source"] not in DESCRIPTION_SOURCES or not (listing.get("description") or "").strip():
+        raise HTTPException(status_code=404, detail={"code": "no_description", "message": "This listing has no description to translate."})
+    with llm.for_a_person():
+        result = llm.translate_description(listing["description"][:DESCRIPTION_MAX])
+    if result is None:
+        raise HTTPException(status_code=503, detail={
+            "code": "translation_failed", "message": "Flatty couldn't translate this description right now. Please try again later.",
         })
     return result
 

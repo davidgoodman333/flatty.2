@@ -16,6 +16,16 @@ export type Apartment = {
   source: string;
   sourceName: string;
   url: string;
+  /** The landlord's text (Flatfox and Uni Bern only; may contain Flatfox's Markdown). Empty or missing otherwise. */
+  description?: string;
+  /** The company that lists it; null for private landlords. */
+  agency?: string | null;
+  /** Listed by a private person. */
+  isPrivate?: boolean;
+  /** Flatfox only: a street address, or just postcode and town. */
+  address?: string | null;
+  /** The listing asks for a woman or a man. */
+  genderWish?: { gender: "female" | "male"; strength: "required" | "preferred" } | null;
   kind: string;
   area: string;
   city?: string;
@@ -50,8 +60,6 @@ export type Apartment = {
   wishes?: Wish[] | null; // null: not read yet
   riskFlags: string[];
   riskPositives?: string[];
-  riskText?: number | null;
-  riskTextEvidence?: number | null;
 };
 
 export type Filters = {
@@ -65,6 +73,8 @@ export type Filters = {
   maxRisk: number | null;
   rental: "any" | "permanent" | "temporary";
   withPhotos: boolean;
+  /** Only homes that ask for a woman. */
+  womenOnly: boolean;
   /** The student needs the home from this date (YYYY-MM-DD)… */
   availableBy: string | null;
   /** …until this date. Empty means an open-ended stay. */
@@ -76,7 +86,7 @@ export type Filters = {
 
 export const emptyFilters: Filters = {
   sources: [], priceMin: null, priceMax: null, roomsMin: null, surfaceMin: null, types: [], features: [],
-  maxRisk: null, rental: "any", withPhotos: false, availableBy: null, neededUntil: null, areaLat: null, areaLng: null, radiusKm: 2,
+  maxRisk: null, rental: "any", withPhotos: false, womenOnly: false, availableBy: null, neededUntil: null, areaLat: null, areaLng: null, radiusKm: 2,
 };
 
 export type SortKey = "reply" | "price_asc" | "price_desc" | "newest" | "risk" | "commute" | "size";
@@ -265,11 +275,6 @@ export async function fetchSources(): Promise<SourceInfo[]> {
   }
 }
 
-export async function checkLink(profile: Profile, input: { url?: string; text?: string }): Promise<Apartment> {
-  const data = await post<{ listing: Apartment }>("/check-link", { profile, ...input });
-  return data.listing;
-}
-
 export type EmailLanguage = "English" | "German";
 
 /** `language` only matters for e-mails; without it the back-end picks the listing's language. */
@@ -282,8 +287,15 @@ export async function generateText(kind: "email" | "summary", listing: Apartment
 /** The student's edited e-mail in the other language. Throws an ApiError (`ai_offline`) if the local AI isn't running. */
 export async function translateEmail(text: string, source: EmailLanguage, target: EmailLanguage, listing: Apartment) {
   return post<{ text: string; engine: string; language: EmailLanguage }>("/translate-email", {
-    text, source, target, listing: { title: listing.title, originalTitle: listing.originalTitle },
+    // Type, rooms and area: the e-mail names the listing that way (backend/app/llm.py listing_phrase).
+    text, source, target,
+    listing: { title: listing.title, originalTitle: listing.originalTitle, kind: listing.kind, rooms: listing.rooms, area: listing.area },
   });
+}
+
+/** The listing's description in English, by the local AI. Throws ApiError ("ai_offline") if it isn't running. */
+export async function translateDescription(listingId: string): Promise<{ text: string; engine: string }> {
+  return post<{ text: string; engine: string }>(`/listings/${encodeURIComponent(listingId)}/translate-description`, {});
 }
 
 export async function translateTitle(title: string): Promise<{ title: string; originalTitle: string; engine: string }> {

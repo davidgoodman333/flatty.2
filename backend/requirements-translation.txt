@@ -1,0 +1,6 @@
+# Optional: German-English translation of listing descriptions with a dedicated translation model
+# (app/translate_local.py). Without these, Flatty translates with the local LLM instead.
+#   .venv/bin/pip install -r requirements-translation.txt
+#   .venv/bin/python -m app.translate_local install      # downloads the model (about 160 MB)
+ctranslate2>=4.5
+sentencepiece>=0.2

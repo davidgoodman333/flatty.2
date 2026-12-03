@@ -47,9 +47,3 @@ export function riskAdvice(risk: number): string {
   if (risk < 55) return "Ask for more photos and the exact address, and visit before you send documents or money.";
   return "Proceed carefully. Do not transfer money or share sensitive documents until the listing and landlord are verified.";
 }
-
-export function riskTextNote(riskText: number, evidence: number | null | undefined): string {
-  return (evidence ?? 1) < 0.5
-    ? "AI text analysis: too little text to judge, so Flatty assumes the average risk for the text part."
-    : `AI text analysis: ${riskText}% scam-like wording. The other points above are added on top.`;
-}

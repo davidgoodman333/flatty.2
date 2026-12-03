@@ -4,6 +4,7 @@ The model runs on this machine; nothing is sent to an external API. If Ollama is
 running, a template is used instead so the app keeps working.
 """
 
+import hashlib
 import re
 import threading
 from contextlib import contextmanager
@@ -15,6 +16,7 @@ except ImportError:
 
 from .config import OLLAMA_MODEL, OLLAMA_URL
 from .geo import school_name
+from . import translate_local
 from .translations import is_already_english, translate_property_title
 
 _TRANSLATION_CACHE: dict[str, str] = {}
@@ -157,7 +159,7 @@ def available() -> bool:
         return False
 
 
-def _chat(system: str, user: str) -> str:
+def _chat(system: str, user: str, max_tokens: int = 500, timeout: float = 120) -> str:
     if httpx is None:
         raise RuntimeError("httpx is not installed")
     response = httpx.post(
@@ -166,10 +168,10 @@ def _chat(system: str, user: str) -> str:
             "model": OLLAMA_MODEL,
             "stream": False,
             "think": False,
-            "options": {"temperature": 0.2, "num_predict": 500},
+            "options": {"temperature": 0.2, "num_predict": max_tokens},
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
         },
-        timeout=120,
+        timeout=timeout,
     )
     response.raise_for_status()
     text = response.json()["message"]["content"]
@@ -301,9 +303,12 @@ def _about_me(profile: dict) -> str:
 
 def _core_facts(profile: dict, german: bool = False) -> list[str]:
     """The applicant facts for the opening paragraph of the web app's e-mail (parts="core").
-    Left out on purpose: the Swiss phone number (no effect, landlord interview E01); the permit, bank
-    account, guarantor and viewing person, which the web app adds itself as exact sentences (src/emailParts.ts).
-    Given to the model, the permit led it to invent facts such as how long the applicant has lived here."""
+    Left out on purpose: the Swiss phone number (no effect, landlord interview E01); the guarantor and viewing
+    person, which the web app adds itself as exact sentences (src/emailParts.ts); the permit and bank account,
+    which the web app's e-mail doesn't name (it offers any documents the landlord needs instead). Given to the
+    model, the permit led it to invent facts such as how long the applicant has lived here.
+    The languages too: the landlord said they make no difference (E01), and user test T09 asked to leave
+    out what has nothing to do with applying. They still count for the reply chance."""
     school = school_name(profile.get("destination"), german)
     if german:
         school = re.sub(r"^(an der|am)\s+", "", school)
@@ -312,7 +317,6 @@ def _core_facts(profile: dict, german: bool = False) -> list[str]:
         f"Age: {_age(profile)}" if _age(profile) else "",
         f"From: {_country(profile)}" if _country(profile) else "",
         f"Studies at: {school}" if school else "Studies in Bern",
-        f"Languages: {_natural(profile.get('languages') or ['English'])}",
         f"Self-description: {_about_me(profile)}" if _about_me(profile) else "",
     ]
     return [fact for fact in facts if fact]
@@ -343,8 +347,8 @@ GREETING_START = re.compile(
 )
 
 
-def _core_shape(text: str, language: str) -> str:
-    """Greeting, ONE paragraph, nothing else: whatever line breaks or greeting the model chose."""
+def _core_body(text: str) -> str:
+    """The model's text as ONE paragraph, without a greeting or closing it may have written anyway."""
     lines = [line.strip() for line in text.strip().splitlines() if line.strip()]
     for index, line in enumerate(lines):
         if CLOSING_LINE.match(line):
@@ -354,8 +358,14 @@ def _core_shape(text: str, language: str) -> str:
         match = GREETING_START.match(lines[0])
         if match:
             lines[0] = lines[0][match.end():].strip()
-    body = " ".join(line for line in lines if line)
-    return f"{GREETING[language]}\n\n{body}"
+    text = " ".join(line for line in lines if line)
+    # No "plain text" rule in the prompt any more: Markdown the model adds anyway is taken out here.
+    return re.sub(r"\*\*|__|(?<!\w)[*_](?=\S)|(?<=\S)[*_](?!\w)|^[-*•]\s+", "", text).strip()
+
+
+def _core_shape(body: str, listing: dict, language: str) -> str:
+    """Greeting, then one paragraph: Flatty's sentence about the listing and the model's sentences about the student."""
+    return f"{GREETING[language]}\n\n{interest_sentence(listing, language)} {body}".rstrip()
 
 
 def template_core_email(listing: dict, profile: dict, language: str) -> str:
@@ -364,26 +374,23 @@ def template_core_email(listing: dict, profile: dict, language: str) -> str:
     german = language == "German"
     name, country, age = _name(profile), _country(profile), _age(profile)
     school = school_name(profile.get("destination"), german)
-    speaks = profile.get("languages") or ["English"]
-    title = _email_title(listing, language)
     if german:
         origin = ORIGIN_DE.get(country, "")
         who = _natural([part for part in [f"ich heisse {name}" if name else "",
                                           (f"bin {age}" if name else f"ich bin {age}") if age else "",
                                           (f"komme {origin}" if name or age else f"ich komme {origin}") if origin else ""] if part], german=True)
         sentences = [
-            f"Ich interessiere mich sehr für Ihr Inserat «{title}» ({listing.get('area')}).",
+            interest_sentence(listing, language),
             (who[0].upper() + who[1:] + ".") if who else "",
-            f"Ich studiere {school} und spreche {_natural([LANGUAGES_DE.get(item, item) for item in speaks], german=True)}." if school
-            else f"Ich studiere in Bern und spreche {_natural([LANGUAGES_DE.get(item, item) for item in speaks], german=True)}.",
+            f"Ich studiere {school}." if school else "Ich studiere in Bern.",
         ]
     else:
         who = _natural([part for part in [f"I'm {name}" if name else "", f"I'm {age}" if age else "",
                                           f"from {country}" if country else ""] if part])
         sentences = [
-            f"I'm really interested in your listing “{title}” in {listing.get('area')}.",
+            interest_sentence(listing, language),
             (who + ".") if who else "",
-            f"I'm studying at {school} and I speak {_natural(speaks)}." if school else f"I'm studying in Bern and I speak {_natural(speaks)}.",
+            f"I'm studying at {school}." if school else "I'm studying in Bern.",
         ]
     body = " ".join(sentence for sentence in sentences if sentence)
     return sign(f"{GREETING[language]}\n\n{body}", language, name)
@@ -392,6 +399,80 @@ def template_core_email(listing: dict, profile: dict, language: str) -> str:
 def _email_title(listing: dict, language: str) -> str:
     """The landlord's own title for a German e-mail, the English one otherwise."""
     return (listing.get("originalTitle") or listing.get("title")) if language == "German" else listing.get("title")
+
+
+# The web app's e-mail names the listing by its type and area, not by its title (expert review E01, pairs
+# 2, 3, 8 and 10: the copied title brought typos, capitals and odd phrases into the e-mail; paper, Section
+# 5.4). Bern's quarters mostly take an article in German ("in der Länggasse", "im Mattenhof").
+AREA_NAMES = {"Old Town": ("the Old Town", "der Altstadt"), "Berne": ("Bern", "Bern")}
+AREA_ARTICLE_DE = {
+    "Länggasse": "der", "Lorraine": "der", "Schosshalde": "der", "Elfenau": "der", "Felsenau": "der",
+    "Mattenhof": "im", "Monbijou": "im", "Breitenrain": "im", "Kirchenfeld": "im", "Wankdorf": "im", "Weissenbühl": "im",
+}
+
+
+def listing_phrase(listing: dict, language: str) -> str:
+    """'your 3.5-room flat in Länggasse' / 'Ihre 3.5-Zimmer-Wohnung in der Länggasse' (accusative, after 'für')."""
+    german = language == "German"
+    area = " ".join(str(listing.get("area") or listing.get("city") or "Bern").split())
+    if area in AREA_NAMES:
+        place = f"in {AREA_NAMES[area][1 if german else 0]}"
+    elif german and AREA_ARTICLE_DE.get(area) == "im":
+        place = f"im {area}"
+    elif german and AREA_ARTICLE_DE.get(area):
+        place = f"in {AREA_ARTICLE_DE[area]} {area}"
+    else:
+        place = f"in {area}"
+    rooms = listing.get("rooms")
+    count = f"{rooms:g}" if isinstance(rooms, (int, float)) and rooms > 0 else ""
+    kind = listing.get("kind")
+    if german:
+        thing = {"Room": "das Zimmer", "Studio": "Ihr Studio", "House": "Ihr Haus"}.get(kind) or (f"Ihre {count}-Zimmer-Wohnung" if count else "Ihre Wohnung")
+    else:
+        thing = {"Room": "the room", "Studio": "your studio", "House": "your house"}.get(kind) or (f"your {count}-room flat" if count else "your flat")
+    return f"{thing} {place}"
+
+
+def interest_sentence(listing: dict, language: str) -> str:
+    phrase = listing_phrase(listing, language)
+    return f"Ich interessiere mich sehr für {phrase}." if language == "German" else f"I'm really interested in {phrase}."
+
+
+# Sentences the small model adds on its own: the listing again (Flatty writes that sentence itself), and
+# feelings or wishes the student never gave. E01 wanted no reasons for liking the flat, and S02 said
+# "you can tell when it reads as AI". Dropped unless the student's own sentence says the same.
+INTEREST_AGAIN = re.compile(
+    r"interest(ed)? in (your|the|this)\b|interessiere mich (sehr )?für|interessiert an\b|\binserat\b|\blisting\b|\banzeige\b",
+    re.IGNORECASE,
+)
+FILLER = re.compile(
+    r"look(ing)? forward|feels? like (a )?home|feel at home|possibility of (living|moving)|would love to (live|move|call)|"
+    r"can'?t wait|excited (to|about)|perfect (place|fit|home)|dream (flat|home|apartment)|"
+    r"freue mich (sehr )?(auf|darauf|über)|wie (zu ?hause|daheim)|zu ?hause fühlen|würde mich (sehr )?freuen|"
+    r"perfekte[nrs]? (Ort|Wohnung|Zuhause)|Traumwohnung|kann es kaum erwarten",
+    re.IGNORECASE,
+)
+
+
+def _sentences(text: str) -> list[str]:
+    return [part.strip() for part in re.split(r"(?<=[.!?])\s+", text.strip()) if part.strip()]
+
+
+def _drop_extras(body: str, about_me: str) -> str:
+    """The model's paragraph without a sentence about the listing and without invented feelings or wishes."""
+    kept = []
+    for sentence in _sentences(body):
+        if INTEREST_AGAIN.search(sentence):
+            continue
+        match = FILLER.search(sentence)
+        if match and not FILLER.search(about_me):
+            continue
+        # A sentence saying again what an earlier one said ("…, und studiere an der BFH. Ich studiere an der BFH.").
+        core = re.sub(r"^(ich|i'm|i am|i)\s+", "", sentence.lower().rstrip(".!? "))
+        if kept and core and core in " ".join(kept).lower():
+            continue
+        kept.append(sentence)
+    return " ".join(kept)
 
 
 def _listing_facts(listing: dict, email_language: str | None = None) -> str:
@@ -483,7 +564,13 @@ def translate_email(text: str, source: str, target: str, listing: dict | None = 
         return None
     listing = listing or {}
     titles = ""
-    if listing.get("title"):
+    if listing.get("kind") and listing.get("area"):
+        # The web app's e-mail names the listing by type and area (listing_phrase); the extension sends only the title.
+        titles = (
+            f"If the e-mail names the listing, call it '{listing_phrase(listing, target)}' in the {target} version "
+            f"(it is '{listing_phrase(listing, source)}' in the {source} version). "
+        )
+    elif listing.get("title"):
         titles = (
             f"If the e-mail names the listing, call it '{_email_title(listing, target)}' in the {target} version "
             f"(it is '{_email_title(listing, source)}' in the {source} version). "
@@ -505,6 +592,93 @@ def translate_email(text: str, source: str, target: str, listing: dict | None = 
     if not translated:
         return None
     return {"text": _keep_fixed_sentences(text, translated, source, target), "engine": OLLAMA_MODEL, "language": target}
+
+
+# The listing description in English, on request ("Translate into English" on the listing page). Long texts
+# go in parts of whole paragraphs, so no answer is cut off at the model's output limit. Kept in memory only,
+# never stored: the text is the landlord's (backend/LEGAL.md).
+DESCRIPTION_PART = 1500  # characters per request
+_description_cache: dict[str, str] = {}
+
+
+def _description_parts(text: str) -> list[str]:
+    parts, current = [], ""
+    for paragraph in re.split(r"\n\s*\n", text.strip()):
+        while len(paragraph) > DESCRIPTION_PART:  # one very long paragraph: cut at a line or sentence end
+            cut = max(paragraph.rfind("\n", 0, DESCRIPTION_PART), paragraph.rfind(". ", 0, DESCRIPTION_PART))
+            cut = cut + 1 if cut > 0 else DESCRIPTION_PART
+            if current:
+                parts.append(current)
+                current = ""
+            parts.append(paragraph[:cut].strip())
+            paragraph = paragraph[cut:].strip()
+        if current and len(current) + len(paragraph) + 2 > DESCRIPTION_PART:
+            parts.append(current)
+            current = paragraph
+        else:
+            current = f"{current}\n\n{paragraph}" if current else paragraph
+    if current:
+        parts.append(current)
+    return [part for part in parts if part]
+
+
+def translate_description(text: str) -> dict | None:
+    """The description in English: {"text", "engine"}, or None if it couldn't be translated.
+
+    First the dedicated translation model (app/translate_local.py: a few seconds, every sentence), then,
+    if that isn't installed, the local LLM. The LLM's answer is checked: qwen3:8b sometimes returned a
+    casual German text unchanged, so a part that is still German is asked once more, and if it still is,
+    nothing is shown rather than German passed off as a translation."""
+    text = (text or "").strip()
+    if not text:
+        return {"text": "", "engine": "none"}
+    key = hashlib.sha256(text.encode("utf-8")).hexdigest()
+    if key in _description_cache:
+        return _description_cache[key]
+    result = None
+    if translate_local.available():
+        translated = translate_local.translate(text)
+        if translated is not None:
+            result = {"text": translated, "engine": "argos-de-en"}
+    if result is None:
+        result = _translate_description_llm(text)
+    if result is None:
+        return None
+    if len(_description_cache) > 200:
+        _description_cache.clear()
+    _description_cache[key] = result
+    return result
+
+
+def _still_german(source: str, translated: str) -> bool:
+    before = translate_local.german_words(source)
+    return before >= 3 and translate_local.german_words(translated) * 2 >= before
+
+
+def _translate_description_llm(text: str) -> dict | None:
+    if not available():
+        return None
+    system = (
+        "You translate a rental listing from Switzerland into English for an international student. Translate every "
+        "sentence; add nothing, leave nothing out and don't summarise. Keep the line breaks, lists, numbers, prices, "
+        "dates, addresses, names and contact details exactly as they are, and leave parts that are already in English "
+        "unchanged. Keep Swiss rental terms understandable: 'Nebenkosten' = 'additional costs (Nebenkosten)', 'Nachmieter' = "
+        "'someone to take over the lease', 'Untermiete' = 'sublet', 'Wochenaufenthalter' = 'someone who stays here only "
+        "on weekdays', 'WG' = 'shared flat'; a four-digit number such as 3006 is a postcode. "
+        "Output only the translation, with no comments and no quotes around it."
+    )
+    translated = []
+    try:
+        for part in _description_parts(text):
+            answer = _chat(system, part, max_tokens=1600, timeout=300)
+            if _still_german(part, answer):
+                answer = _chat(system, part, max_tokens=1600, timeout=300)
+                if _still_german(part, answer):
+                    return None
+            translated.append(answer)
+    except (httpx.HTTPError, KeyError, ValueError):
+        return None
+    return {"text": "\n\n".join(part for part in translated if part), "engine": OLLAMA_MODEL}
 
 
 VIEWING_WORD = {"English": "viewing", "German": "Besichtigung"}
@@ -557,40 +731,35 @@ def generate(kind: str, listing: dict, profile: dict, language: str | None = Non
     if core:
         german = language == "German"
         name = _name(profile)
-        # After the landlord interview (E01): say who you are with every fact given, mention a Swiss
-        # permit or bank account in passing, and leave out why you like the flat.
+        about = _about_me(profile)
+        # After the landlord interview (E01): say who you are with every fact given, and nothing the student
+        # didn't give (no reasons for liking the flat, no feelings or wishes). The sentence about the listing is
+        # Flatty's (interest_sentence: type and area, not the title): the model starts with it so the paragraph
+        # flows, and it is then replaced by the exact one (_drop_extras, _core_shape).
+        starter = (f"Ich heisse {name}" if name else "Ich bin") if german else (f"I'm {name}" if name else "I'm")
         system = (
-            "You write the opening of a rental application e-mail from an international student in Bern, Switzerland, "
-            "to a landlord or the people in a shared flat. The applicant sends it themselves, so write in the first person "
-            "('I'), never about the applicant in the third person, and never guess the applicant's gender. "
+            "You write one paragraph of a rental application e-mail in which an international student in Bern, Switzerland, "
+            "introduces themselves to a landlord or the people in a shared flat. The applicant sends it themselves, so write "
+            "in the first person ('I'), never about the applicant in the third person, and never guess the applicant's gender. "
             f"Write in {language}"
             + (" (Swiss Standard German: write 'ss', never 'ß'; address the landlord with 'Sie')" if german else "") + ". "
-            "Tone: warm, relaxed and approachable, like a friendly student writing to people they might live with; polite "
-            "but not stiff, and it may sound a little casual, the way a real person types"
+            "Tone: warm, relaxed and natural, like a friendly student; polite but not stiff"
             + (", with contractions such as I'm and I'd" if not german else "") + ". "
-            f"Structure: the greeting '{GREETING[language]}'; then ONE paragraph: a sentence saying you are really interested "
-            "in this listing (name its title and area), then two or three flowing sentences about the applicant"
-            + (", starting with their name" if name else "") + ". "
-            "Join the facts with 'and' instead of writing one short sentence per fact: put name, age and where they are "
-            "from in one sentence, and what they study and the languages they speak in another. "
-            f"Then the closing line '{CLOSING[language]}'. "
-            "Use every applicant fact once and add no fact that is not in the list. "
-            + ("Say what the self-description says in the first person, in your own words; never copy the word "
-               "'self-description'. " if _about_me(profile) else "")
-            + "Write the whole e-mail in " + language + ". "
-            "Put an empty line between the greeting, the paragraph and the closing. "
-            "Write nothing after the closing line: no name, no signature. "
-            "Write nothing else. Leave out the move-in date, the length of stay, where or since when the applicant lives, "
-            "permits, bank accounts, contact details, smoking, pets, hobbies, a guarantor, viewings, documents and thanks: "
-            "they are added separately. Never say why you like the flat (balcony, sun, location, size) and never add wishes, "
-            "documents, income, names, dates or other facts that are not in the list. "
+            f"Start with exactly this sentence: '{interest_sentence(listing, language)}' "
+            f"Then write two or three sentences about the applicant. The first begins with '{starter}' and gives "
+            + ("their age and where they are from" if name else "their age and where they are from, as far as given")
+            + f", joined with '{'und' if german else 'and'}'. The next says what they study"
+            + ("; then say what the self-description says, in the first person and in your own words (never copy the word "
+               "'self-description')" if about else "") + ". "
+            "Use every applicant fact once and add nothing that is not in the list: no feelings, hopes or wishes (such as "
+            "looking forward to living there, feeling at home or nice flatmates), no reasons for liking the flat, and no move-in "
+            "date, length of stay, where or since when the applicant lives, permits, bank accounts, contact details, smoking, "
+            "pets, hobbies, guarantor, viewings, documents or thanks: those are added separately. Never mention which "
+            "languages the applicant speaks. Write no greeting and no closing. "
             + ("Write 'Ich studiere an …', never 'Student' or 'Studentin'. " if german else "")
-            + "No subject line, no placeholders in brackets. Maximum 90 words. Plain text."
+            + "No subject line, no placeholders in brackets."
         )
-        user = (
-            f"Listing:\n{_listing_facts(listing, language)}\n\nApplicant:\n"
-            + "\n".join(f"- {fact}" for fact in _core_facts(profile, german))
-        )
+        user = "Applicant:\n" + "\n".join(f"- {fact}" for fact in _core_facts(profile, german))
     elif kind == "email":
         german = language == "German"
         name = _name(profile)
@@ -638,15 +807,17 @@ def generate(kind: str, listing: dict, profile: dict, language: str | None = Non
     if german:
         text = text.replace("ß", "ss")  # Swiss Standard German
     if core:
-        text = _core_shape(text, language)
+        body = _drop_extras(_core_body(text), _about_me(profile))
         # The small model sometimes drops a fact: one more try, then the template, which always has them all.
-        if _core_missing(text, profile, german):
+        if not body or _core_missing(body, profile, german):
             try:
-                retry = _core_shape(_chat(system, user).replace("ß", "ss") if german else _chat(system, user), language)
+                again = _chat(system, user)
+                retry = _drop_extras(_core_body(again.replace("ß", "ss") if german else again), _about_me(profile))
             except (httpx.HTTPError, KeyError, ValueError):
                 retry = ""
             if retry and not _core_missing(retry, profile, german):
-                text = retry
+                body = retry
             else:
                 return {"text": template_core_email(listing, profile, language), "engine": "template-check", "language": language}
+        text = _core_shape(body, listing, language)
     return {"text": sign(text, language, name), "engine": OLLAMA_MODEL, "language": language}

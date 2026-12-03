@@ -172,6 +172,38 @@ def _confirmed(wish: dict) -> bool:
     return json.loads(response.json()["message"]["content"]).get("answer") == "yes"
 
 
+GENDER_RULE = WISHES.get("gender_rule", {})
+_RULE = {key: re.compile(pattern(GENDER_RULE[key])) for key in ("seeking", "female", "anyone", "preferred") if key in GENDER_RULE}
+
+
+_ABBREVIATION_END = re.compile(r"\b(?:bzw|resp|evtl|ca|z\.\s?B|u\.a|usw)\.$", re.IGNORECASE)
+
+
+def rule_gender(listing: dict) -> dict | None:
+    """A wish for a woman from a plain "Ich suche eine Mitbewohnerin" (rules.toml, [ai.wishes.gender_rule])."""
+    if len(_RULE) < 4:
+        return None
+    parts = sentences(listing)
+    for index, sentence in enumerate(parts):
+        # "eine Nachmieterin bzw. einen Nachmieter": the splitter cut after the abbreviation, so join them again.
+        follow = index + 1
+        while follow < len(parts) and _ABBREVIATION_END.search(sentence):
+            sentence = f"{sentence} {parts[follow]}"
+            follow += 1
+        if _RULE["seeking"].search(sentence) and _RULE["female"].search(sentence) and not _RULE["anyone"].search(sentence):
+            strength = "preferred" if _RULE["preferred"].search(sentence) else "required"
+            return {"topic": "gender", "strength": strength, "quote": sentence, "gender": "female"}
+    return None
+
+
+def with_rule(listing: dict, wishes: list[dict] | None) -> list[dict] | None:
+    """The AI's wishes plus the rule's gender wish, if the AI found none (also for listings read before the rule)."""
+    if wishes is None or any(wish.get("topic") == "gender" for wish in wishes):
+        return wishes
+    found = rule_gender(listing)
+    return [*wishes, found] if found else wishes
+
+
 def extract(listing: dict) -> list[dict] | None:
     """The listing's wishes; [] if it states none; None if the LLM couldn't be reached."""
     found = candidates(listing)

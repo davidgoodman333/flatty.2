@@ -78,6 +78,7 @@ export default function PreferencesDrawer({ initial, onApply, onClose, onRestart
               style={{ "--fill": `${((draft.budget - BUDGET_MIN) / (BUDGET_MAX - BUDGET_MIN)) * 100}%` } as React.CSSProperties}
               value={draft.budget} onChange={(event) => update({ budget: Number(event.target.value) })}
             />
+            <p className="drawer-hint drawer-hint-gap">Per month, including charges (Nebenkosten).</p>
           </section>
 
           <section className="drawer-section">
@@ -110,9 +111,9 @@ export default function PreferencesDrawer({ initial, onApply, onClose, onRestart
           <section className="drawer-section">
             <h3>Type of home</h3>
             <div className="chips">
-              {APARTMENT_TYPES.map(([type, note]) => (
+              {APARTMENT_TYPES.map(([type, label, note]) => (
                 <button className={draft.apartmentTypes.includes(type) ? "chip active" : "chip"} key={type} onClick={() => update({ apartmentTypes: toggled(draft.apartmentTypes, type) })} title={note} type="button">
-                  {draft.apartmentTypes.includes(type) && <Icon name="check" size={14} />}{type}
+                  {draft.apartmentTypes.includes(type) && <Icon name="check" size={14} />}{label}
                 </button>
               ))}
             </div>
@@ -145,6 +146,7 @@ export default function PreferencesDrawer({ initial, onApply, onClose, onRestart
               <option value="">Add another language…</option>
               {OTHER_LANGUAGES.filter((language) => !draft.languages.includes(language)).map((language) => <option key={language}>{language}</option>)}
             </select>
+            <p className="drawer-hint drawer-hint-gap">Flatty uses this for your reply chance, for example when a listing is written in a language you don’t speak.</p>
           </section>
 
           <section className="drawer-section">

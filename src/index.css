@@ -172,11 +172,11 @@ h1, h2, p { margin: 0; }
 .step-missing { margin-top: 12px; color: #8a6500; font-size: 13px; text-align: right; }
 .setup-privacy { margin-top: 17px; color: #9a898b; font-size: 11px; line-height: 1.5; text-align: center; }
 .setup-privacy span { margin-right: 7px; color: #b36c67; font-family: "Space Mono"; font-size: 10px; font-weight: 700; letter-spacing: .08em; }
-.primary-button, .link-input button {
+.primary-button {
   display: flex; align-items: center; justify-content: center; gap: 14px; min-width: 165px; height: 47px;
   padding: 0 18px; border: 0; background: #e55242; color: white; box-shadow: 4px 4px 0 #ffc857; font-size: 15px; font-weight: 700;
 }
-.primary-button:hover, .link-input button:hover { transform: translate(2px,2px); box-shadow: 2px 2px 0 #ffc857; }
+.primary-button:hover { transform: translate(2px,2px); box-shadow: 2px 2px 0 #ffc857; }
 .back-button, .back-link { display: flex; align-items: center; gap: 7px; padding: 8px 0; border: 0; background: none; color: #7c696c; font-size: 14px; font-weight: 600; }
 .pixel-house { position: absolute; top: 55px; right: -62px; display: grid; grid-template-columns: 7px 7px; gap: 5px; padding: 9px; border: 4px solid #4c2730; border-top: 0; box-shadow: 5px 5px 0 #ffc857; }
 .pixel-house::before { content: ""; position: absolute; top: -15px; left: -4px; width: 38px; height: 15px; background: #4c2730; clip-path: polygon(50% 0,100% 100%,0 100%); }
@@ -222,12 +222,12 @@ h1, h2, p { margin: 0; }
 .result-page.wide .score-box strong { font-size: clamp(52px, 4vw, 68px); }
 .result-page.wide .fit-panel { padding: 26px 26px; }
 .result-page.wide .fit-panel h2 { font-size: 22px; }
-/* The risk panel takes up the rest of the column, so it ends level with the listing (not the red panel) */
-.result-page.wide .risk-panel { flex: 1 0 auto; grid-template-columns: 1fr; align-content: start; gap: 16px; }
+/* The risk panel keeps its own height: empty space below it is better than a large empty box */
+.result-page.wide .risk-panel { flex: 0 0 auto; grid-template-columns: 1fr; align-content: start; gap: 16px; }
 .result-page.wide .result-columns.expanded .risk-panel { flex: 0 0 auto; }
 /* A narrow listing column (the reply block is wider now): details under the photos */
 .result-page.wide .result-main { container-type: inline-size; }
-@container (max-width: 820px) { .result-page.wide .result-main .listing-details.with-photos { grid-template-columns: 1fr; } }
+@media (min-width: 1200px) and (max-width: 1588px) { .result-page.wide .result-main .listing-details.with-photos { grid-template-columns: 1fr; } }
 .result-page.wide .risk-score { padding: 0 0 16px; border-right: 0; border-bottom: 1px solid #ded3d0; }
 /* A little larger, to use the room */
 .result-page.wide .listing-head h1 { font-size: 46px; }
@@ -258,16 +258,8 @@ h1, h2, p { margin: 0; }
 .link-panel { margin-top: 22px; padding: 70px 50px; border: 1px solid #d2d8d0; background: rgba(255,255,255,.44); text-align: center; box-shadow: 6px 6px 0 #dbe1d8; }
 .big-link-icon { display: grid; width: 52px; height: 52px; margin: auto; place-items: center; background: #ffeb9a; box-shadow: 4px 4px 0 #e55242; }
 .link-panel h2 { margin-top: 22px; font-size: 28px; }.link-panel > p { margin-top: 7px; color: #867376; font-size: 15px; }
-.link-input { display: flex; width: min(600px,100%); margin: 27px auto 0; }
-.link-input input { flex: 1; min-width: 0; height: 50px; padding: 0 15px; border: 1px solid #c9d0c7; outline: 0; background: #faf9f4; font-size: 16px; }
-.link-input button { min-width: 125px; height: 50px; }.link-input button:disabled { opacity: .45; cursor: not-allowed; transform: none; }
 .source-note { display: block; margin-top: 3px; color: #a08c8f; font-family: "Space Mono", monospace; font-size: 10px; letter-spacing: .04em; }
 .list-message { padding: 26px 15px; border: 1px solid #d7dcd4; background: rgba(255,255,255,.43); color: #806f72; font-size: 14px; }
-.link-error { width: min(600px,100%); margin: 16px auto 0; padding: 12px 14px; border-left: 4px solid #ffc857; background: #fff6dc; color: #6d5a1a; font-size: 14px; line-height: 1.55; text-align: left; }
-.paste-text { display: flex; flex-direction: column; align-items: flex-end; gap: 12px; width: min(600px,100%); margin: 14px auto 0; }
-.paste-text textarea { width: 100%; padding: 12px 14px; border: 1px solid #c9d0c7; outline: 0; background: #faf9f4; color: #4c2730; font: 15px/1.55 "Manrope", sans-serif; resize: vertical; }
-.paste-text textarea:focus { border-color: #e55242; box-shadow: 3px 3px 0 #ffd1ca; }
-.paste-text button:disabled { opacity: .45; cursor: not-allowed; transform: none; }
 .risk-flags { margin: 12px 0 0; padding: 0; list-style: none; }
 .risk-flags li { position: relative; margin-top: 5px; padding-left: 16px; color: #5f4147; font-size: 13px; }
 .risk-flags li::before { content: ""; position: absolute; top: 6px; left: 0; width: 7px; height: 7px; background: #e55242; }
@@ -606,7 +598,7 @@ a.send-button { display: inline-block; text-decoration: none; }
   .chip { padding: 0 12px; }.pixel-house, .pixel-pin { display: none; }
   .apartment-card { grid-template-columns: 1fr; }.apartment-visual { height: 120px; }.apartment-action { grid-column: 1; }.mini-tags { flex-wrap: wrap; }
   .risk-panel { grid-template-columns: 1fr; }.risk-score { padding: 0 0 16px; border-right: 0; border-bottom: 1px solid #ded3d0; }
-  .link-panel { padding: 48px 18px; }.link-input { flex-direction: column; gap: 8px; }.link-input button { width: 100%; }
+  .link-panel { padding: 48px 18px; }
   .onboarding-actions { position: sticky; bottom: 0; padding: 17px 0; background: #fff9f3; }
   .drawer { box-shadow: none; }.drawer-head, .drawer-body, .drawer-foot { padding-left: 16px; padding-right: 16px; }
   .drawer-status { display: none; }.drawer-foot .primary-button { flex: 1; }
@@ -852,3 +844,111 @@ a.send-button { display: inline-block; text-decoration: none; }
   .feedback-drawer .drawer-status { display: block; font-size: 12px; } /* says why "Send" is still greyed out */
 }
 @media (pointer: coarse) { .likert-option { height: 44px; } }
+
+/* ---- User-test changes (December 2026) ---- */
+
+/* Filters: closed, the bar stays at the top while the results scroll, so the active filters stay in view (T11). */
+.filter-box:not(.open) { position: sticky; top: 0; z-index: 5; background: #fffcf8; }
+@media (max-width: 760px) {
+  /* Phones: one line of filter chips, so the bar doesn't cover the results. */
+  .filter-box:not(.open) .filter-summary { flex-wrap: nowrap; overflow: hidden; mask-image: linear-gradient(to right, #000 80%, transparent); }
+}
+
+/* Listing page: map under the facts, the landlord's description under the photos and facts (T11, T12). */
+.listing-location { margin-top: 20px; }
+.listing-location .step-code { display: block; font-size: 12px; }
+.map-box.listing-map { height: 220px; margin-top: 10px; }
+.listing-description { padding-top: 20px; border-top: 1px solid #ece2df; }
+.listing-description .step-code { display: block; }
+.listing-description > small { display: block; margin-top: 4px; color: #89777a; font-size: 13px; }
+.description-text { max-width: 760px; margin-top: 12px; color: #5f4147; font-size: 15px; line-height: 1.7; white-space: pre-line; overflow-wrap: anywhere; }
+.listing-description.folded .description-text {
+  max-height: 13.6em; overflow: hidden;
+  mask-image: linear-gradient(to bottom, #000 60%, transparent); -webkit-mask-image: linear-gradient(to bottom, #000 60%, transparent);
+}
+.listing-description .map-link { margin-top: 10px; font-size: 13px; }
+
+/* E-mail draft: which version to send, right above the text (T12). */
+.email-language { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; max-width: 760px; margin-top: 20px; }
+.email-language .language-switch button { display: flex; align-items: center; padding: 8px 14px; border: 0; background: #fffaf6; color: #6d5257; font-size: 14px; font-weight: 700; }
+.email-language .language-switch button + button { border-left: 1px solid #d2c7c5; }
+.email-language .language-switch button.active { background: #e55242; color: #fff9f3; }
+.language-tag { margin-left: 7px; padding: 1px 5px; background: #ffe8a5; color: #765900; font-size: 10px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.email-language > small { flex: 1 1 260px; color: #806f72; font-size: 13px; line-height: 1.5; }
+.email-language + .email-editor, .email-language + .stale-note { margin-top: 12px; }
+
+
+/* Scam risk: check it yourself (T11, expert E01). */
+.risk-check { margin-top: 12px; padding-top: 10px; border-top: 1px dashed #e3d6d2; }
+.risk-check .detail-link { display: inline-block; font-size: 14px; font-weight: 700; }
+.risk-check .detail-link + p, .risk-check p + p { margin-top: 8px; }
+
+/* Setup, last step: consent tick and how Flatty uses the data (T08). */
+.question.consent { margin-top: 30px; padding-top: 22px; border-top: 1px solid #e6dcd9; }
+.consent > .filter-check { display: flex; align-items: flex-start; gap: 10px; height: auto; margin-bottom: 8px; color: #5f4147; font-size: 15px; font-weight: 600; line-height: 1.5; }
+.consent > .filter-check input { flex: 0 0 auto; margin: 3px 0 0; }
+.consent .map-link { margin-left: 27px; font-size: 13px; }
+.setup-data { max-width: 640px; margin: 12px auto 0; padding: 14px 18px; border: 1px solid #e6dcd9; background: #fffaf6; }
+.data-notice { margin: 0; padding-left: 18px; color: #6c565a; font-size: 13px; line-height: 1.55; }
+.data-notice li + li { margin-top: 6px; }
+
+/* Edit profile: a hint under the slider or the language list. */
+.drawer-section .drawer-hint.drawer-hint-gap { margin-top: 10px; }
+
+/* How it works: how the reply chance is estimated (T09, T11), and the data notice. */
+.reply-explain { max-width: 820px; margin: 40px auto 0; padding: 26px; border: 1px solid #d7cac7; background: #fffaf6; scroll-margin-top: 20px; }
+.reply-explain h2 { margin-top: 8px; font-size: 24px; }
+.reply-explain > p { margin-top: 10px; color: #806b6f; font-size: 14px; line-height: 1.65; }
+.reply-explain-lists { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 8px 28px; margin-top: 8px; }
+.reply-explain-lists ul { margin: 8px 0 0; padding: 0; list-style: none; }
+.reply-explain-lists li { display: grid; grid-template-columns: 16px 1fr; gap: 8px; margin-top: 6px; color: #5f4147; font-size: 14px; line-height: 1.5; }
+.reply-explain-lists li b { color: #e55242; font-family: "Space Mono", monospace; }
+.local-note { flex-direction: column; align-items: center; gap: 10px; }
+.local-note .data-notice { max-width: 760px; color: #9a8588; font-size: 12px; }
+
+/* "Translate into English" under a German listing description */
+.translate-button { display: inline-flex; align-items: center; margin-top: 10px; padding: 6px 12px; border: 1px solid #4c2730; background: #fffaf6; color: #4c2730; font-size: 13px; font-weight: 700; cursor: pointer; }
+.translate-button[aria-pressed="true"] { background: #ffc857; }
+.translate-button:disabled { opacity: .6; cursor: wait; }
+
+/* Listing box: with photos, the photos and the description on the left, the facts, map and Apply on the
+   right; one column on narrow screens, in the same order. The link to the original listing is the last row. */
+.listing-col { display: flex; flex-direction: column; gap: 26px; min-width: 0; }
+.listing-col-side .listing-apply { flex-direction: column; align-items: stretch; gap: 14px; padding-top: 20px; }
+.listing-col-side .listing-apply p { max-width: none; text-align: left; }
+.listing-col-side .listing-apply .apply-button { min-width: 0; }
+.listing-details:not(.with-photos) .listing-col-side .listing-apply { flex-direction: row-reverse; align-items: center; justify-content: flex-end; }
+@media (max-width: 640px) { .listing-details:not(.with-photos) .listing-col-side .listing-apply { flex-direction: column; align-items: stretch; } }
+.listing-source { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; margin: 0; padding-top: 18px; border-top: 1px solid #ece2df; font-size: 14px; }
+.listing-source .step-code { font-size: 12px; }
+.detail-gender dd { color: #b23a2c; }
+/* Phones: one column with the details and map before the description: photos, details, map, description,
+   Apply, then the source (the two column wrappers dissolve so their parts can be ordered). */
+@media (max-width: 760px) {
+  .listing-col { display: contents; }
+  .listing-details .gallery { order: 1; }
+  .listing-details .detail-facts { order: 2; }
+  .listing-details .listing-description { order: 3; }
+  .listing-details .listing-apply { order: 4; }
+  .listing-details .listing-source { order: 5; }
+  .listing-details .email-card { order: 6; }
+}
+/* E-mail draft: no second line right under the header's line (Flatfox drafts ask nothing in between). */
+.generated-head + .tips-bar { padding-top: 0; border-top: 0; }
+/* Wide pages from 1200 to 1588 px, where the listing column is narrow: one column, in the phone order
+   (photos, details, map, description, Apply, source). Same switch point as the single column above. */
+@media (min-width: 1200px) and (max-width: 1588px) {
+  .result-page.wide .result-main .listing-col { display: contents; }
+  .result-page.wide .result-main .listing-details .gallery { order: 1; }
+  .result-page.wide .result-main .listing-details .detail-facts { order: 2; }
+  .result-page.wide .result-main .listing-details .listing-description { order: 3; }
+  .result-page.wide .result-main .listing-details .listing-apply { order: 4; }
+  .result-page.wide .result-main .listing-details .listing-source { order: 5; }
+  .result-page.wide .result-main .listing-details .email-card { order: 6; }
+}
+/* How it works on wide screens (App.tsx SPLIT_VIEW_QUERY): the page lines up with the top bar, like the search. */
+@media (min-width: 1200px) {
+  .about-page { width: calc(100% - 2 * clamp(22px, 6vw, 88px)); }
+  .reply-explain { max-width: none; }
+  .local-note .data-notice { max-width: 980px; }
+}
