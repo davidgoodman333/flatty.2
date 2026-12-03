@@ -5,3 +5,5 @@ __pycache__/
 data/flatty.db*
 models/*.joblib
 experiments/data/
+# The German-English translation model (about 160 MB; app/translate_local.py downloads it)
+models/translate-*/

@@ -4,7 +4,7 @@ import type { Apartment } from "../../../src/api";
 import Icon from "../../../src/Icon";
 import {
   NO_REASONS, REPLY_NOTE, REPLY_NOTE_LEVEL_ONLY, SIGNS_NOTE, WEIGHTS_NOTE, WISHES_NOTE, WISH_UNKNOWN,
-  riskAdvice, riskHeadline, riskLevel, riskTextNote, signedShare,
+  riskAdvice, riskHeadline, riskLevel, signedShare,
 } from "./wording";
 
 /** `titleEngine`: who wrote the English title (from /api/translate-title: a model name, or "template" for
@@ -101,7 +101,6 @@ export default function Result({ listing, titleEngine, pageUrl, siteName, levelO
             <ul className="risk-flags positive">{listing.riskPositives?.map((item) => <li key={item}>{item}</li>)}</ul>
           </>
         )}
-        {listing.riskText !== null && listing.riskText !== undefined && <p className="risk-text-note">{riskTextNote(listing.riskText, listing.riskTextEvidence)}</p>}
         <div className="risk-meter" aria-label={`${listing.risk}% risk`}><span style={{ width: `${listing.risk}%` }} /></div>
       </section>
 

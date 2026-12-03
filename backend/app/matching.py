@@ -22,11 +22,15 @@ from .ml.models import QualityModel
 from .rules import REPLY
 from .scraper.sources import SOURCES
 from .text import FLAG_LABELS, detect_language
-from .wishes import assess as assess_wishes
+from .wishes import assess as assess_wishes, with_rule
 
 SOURCE_NAMES = {source.key: source.name for source in SOURCES}
 
 BUDGET_TOLERANCE = 1.15  # show listings up to 15 % over budget, with a warning
+# The landlord's description is shown on the listing page only for these sources. studentlodge's text is
+# Flatty's own summary of their table, and a pasted text or page is what the student already has.
+DESCRIPTION_SOURCES = ("flatfox", "unibe")
+DESCRIPTION_MAX = 6000  # characters; the longest Flatfox descriptions are about this long
 
 
 # Onboarding / filter choices → kinds from app/kinds.py (plus a room-count condition for flats).
@@ -117,7 +121,12 @@ def card(listing: dict, profile: dict, market: dict, quality_model: QualityModel
     risk = round(100 * (listing.get("risk_score") or 0))
 
     # Why the reply likelihood is what it is.
-    wishes = assess_wishes(listing.get("wishes"), profile)
+    # Stored AI wishes, plus a plain "Ich suche eine Mitbewohnerin" the AI missed (wishes.rule_gender).
+    listing_wishes = with_rule(listing, listing.get("wishes"))
+    wishes = assess_wishes(listing_wishes, profile)
+    # Who the listing is for, if it says (a woman, a man): shown in the listing facts and used by the
+    # "women-only homes" filter.
+    gender_wish = next((w for w in listing_wishes or [] if w.get("topic") == "gender" and w.get("gender") in ("female", "male")), None)
     reasons = reply_reasons(quality_features, quality_model.weights(), language, wishes["overrides"])
 
     # How the listing compares with what the student asked for. Not part of any score.
@@ -142,8 +151,8 @@ def card(listing: dict, profile: dict, market: dict, quality_model: QualityModel
             "detail": f"{area}; you chose {', '.join(wanted_areas)}",
         })
     if not type_ok:
-        chosen = ", ".join(t.lower() for t in profile.get("apartmentTypes") or [])
-        notes.append({"tone": "warn", "icon": "home", "title": "Different type than you chose", "detail": f"This is a {_type_label(listing).lower()}; you chose {chosen}"})
+        chosen = ", ".join(TYPE_NAMES.get(t, t).lower() for t in profile.get("apartmentTypes") or [])
+        notes.append({"tone": "warn", "icon": "home", "title": "Different type than you chose", "detail": f"This is a {KIND_NAMES[classify(listing)].lower()}; you chose {chosen}"})
     if classify(listing) == ROOM and re.search(r"studio", listing.get("title") or "", re.IGNORECASE):
         notes.append({"tone": "warn", "icon": "home", "title": "Called a studio, but the kitchen is shared", "detail": "Flatty counts it as a room: a studio has its own kitchen and bathroom"})
     if listing.get("surface") and price and not is_shared(listing):
@@ -169,6 +178,13 @@ def card(listing: dict, profile: dict, market: dict, quality_model: QualityModel
         "source": listing["source"],
         "sourceName": SOURCE_NAMES.get(listing["source"], "Pasted listing"),
         "url": listing["url"],
+        # The listing text in the landlord's own words (user test T11: the risk score cited a description
+        # she couldn't see). Plain text with Flatfox's Markdown; the web app tidies it for display.
+        "description": (listing.get("description") or "")[:DESCRIPTION_MAX] if listing["source"] in DESCRIPTION_SOURCES else "",
+        # The company that lists it, for "Look up reviews" on the listing page. None for private landlords.
+        "agency": None if listing.get("is_private") else listing.get("agency"),
+        # Listed by a private person (the tags can't tell: only the first three reach the page).
+        "isPrivate": bool(listing.get("is_private")),
         "kind": _type_label(listing),
         "rooms": listing.get("rooms"),
         "surface": listing.get("surface"),
@@ -184,6 +200,9 @@ def card(listing: dict, profile: dict, market: dict, quality_model: QualityModel
         "lat": listing.get("lat"),
         "lng": listing.get("lng"),
         "area": area,
+        # Flatfox's address: a street address or only postcode and town ("3007 Bern"); none for the other sites.
+        "address": _tidy_address(listing.get("address")) if listing["source"] == "flatfox" else None,
+        "genderWish": {"gender": gender_wish["gender"], "strength": gender_wish["strength"]} if gender_wish else None,
         "city": listing.get("city"),
         "title": title_en or original_title,
         "originalTitle": original_title,
@@ -215,12 +234,13 @@ def risk_explanation(listing: dict) -> dict:
         "riskFlags": [FLAG_LABELS.get(flag, flag) for flag in details.get("text_flags", [])]
         + [s["label"] for s in sorted(signals, key=lambda s: -s["weight"]) if s["weight"] > 0],
         "riskPositives": [s["label"] for s in sorted(signals, key=lambda s: s["weight"]) if s["weight"] < 0],
-        "riskText": round(100 * details["text_probability"]) if "text_probability" in details else None,
-        "riskTextEvidence": details.get("text_evidence"),
     }
 
 
-KIND_LABELS = {ROOM: "Room", STUDIO: "Studio", APARTMENT: "Apartment", HOUSE: "House"}
+KIND_LABELS = {ROOM: "Room", STUDIO: "Studio", APARTMENT: "Apartment", HOUSE: "House"}  # the card's `kind` (the app checks these)
+# The names shown to the student: the same as the filter and the setup (src/options.ts APARTMENT_TYPES).
+KIND_NAMES = {ROOM: "Room", STUDIO: "Studio", APARTMENT: "Flat", HOUSE: "Flat (house)"}
+TYPE_NAMES = {"Shared apartment": "Room", "Studio": "Studio", "Proper flat": "Flat", "2-person flat": "Flat for 2", "3-person flat": "Flat for 3"}
 
 
 def _type_label(listing: dict) -> str:
@@ -234,7 +254,7 @@ def _rooms_label(listing: dict) -> str:
         return "Room, shared kitchen or flat"
     if kind == STUDIO:
         return "Studio, own kitchen and bathroom"
-    return f"{rooms:g} rooms" if rooms else ""
+    return f"{KIND_NAMES[kind]}, {rooms:g} rooms" if rooms else KIND_NAMES[kind]
 
 
 def _surface_label(listing: dict) -> str:
@@ -251,6 +271,14 @@ SORTS = {
     "commute": lambda c: (c["commuteMinutes"] if c["commuteMinutes"] is not None else 999, -c["replyScore"]),
     "size": lambda c: (-(c["surface"] or 0), -c["replyScore"]),
 }
+
+
+def _tidy_address(address: str | None) -> str | None:
+    """'Brünnenstrasse, 53, 3018 Bern' -> 'Brünnenstrasse 53, 3018 Bern'."""
+    text = " ".join((address or "").split())
+    if not text:
+        return None
+    return re.sub(r"^(.*[^\d\s,])\s*,\s*(\d+\s?[a-zA-Z]?)\s*,\s*(\d{4}\b.*)$", r"\1 \2, \3", text)
 
 
 def passes(c: dict, filters: dict, ignore_source: bool = False) -> bool:
@@ -274,6 +302,9 @@ def passes(c: dict, filters: dict, ignore_source: bool = False) -> bool:
     if filters.get("rental") == "permanent" and c["isTemporary"] or filters.get("rental") == "temporary" and not c["isTemporary"]:
         return False
     if filters.get("withPhotos") and not c["images"]:
+        return False
+    # Homes that ask for a woman (the AI's wishes or the "Ich suche eine Mitbewohnerin" rule).
+    if filters.get("womenOnly") and not (c.get("genderWish") and c["genderWish"]["gender"] == "female"):
         return False
     # The period the student needs the home for: availableBy = from, neededUntil = until.
     needed_from, needed_until = filters.get("availableBy"), filters.get("neededUntil")

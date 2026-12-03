@@ -14,6 +14,8 @@ type Props = {
   colorFor: (apartment: Apartment) => string;
   /** Place offered as a quick centre for the area, e.g. the student's campus. */
   centre?: Area & { name: string };
+  /** false: only show the listings (the Saved tab): no search area, no radius, and the map fits the dots. */
+  pickArea?: boolean;
 };
 
 const BERN: L.LatLngExpression = [46.948, 7.4474];
@@ -25,14 +27,14 @@ const pinIcon = L.divIcon({ className: "map-pin-icon", html: "<span></span>", ic
 
 // Map of Bern: click to set the centre of the search area, drag the pin to move it, and set the
 // radius below. The dots are the listings currently loaded in the list.
-export default function MapRadius({ area, radiusKm, onAreaChange, listings, onSelect, colorFor, centre = UNI_BERN }: Props) {
+export default function MapRadius({ area, radiusKm, onAreaChange, listings, onSelect, colorFor, centre = UNI_BERN, pickArea = true }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
   const areaLayer = useRef<L.LayerGroup | null>(null);
   const listingLayer = useRef<L.LayerGroup | null>(null);
   // Latest callbacks, so Leaflet's handlers (registered once) never use stale props.
-  const latest = useRef({ onAreaChange, onSelect, radiusKm });
-  latest.current = { onAreaChange, onSelect, radiusKm };
+  const latest = useRef({ onAreaChange, onSelect, radiusKm, pickArea });
+  latest.current = { onAreaChange, onSelect, radiusKm, pickArea };
 
   useEffect(() => {
     if (!container.current) return;
@@ -43,8 +45,9 @@ export default function MapRadius({ area, radiusKm, onAreaChange, listings, onSe
     }).addTo(instance);
     areaLayer.current = L.layerGroup().addTo(instance);
     listingLayer.current = L.layerGroup().addTo(instance);
-    instance.on("click", (event: L.LeafletMouseEvent) =>
-      latest.current.onAreaChange({ lat: event.latlng.lat, lng: event.latlng.lng }, latest.current.radiusKm));
+    instance.on("click", (event: L.LeafletMouseEvent) => {
+      if (latest.current.pickArea) latest.current.onAreaChange({ lat: event.latlng.lat, lng: event.latlng.lng }, latest.current.radiusKm);
+    });
     map.current = instance;
     const resize = window.setTimeout(() => instance.invalidateSize(), 50);
     return () => {
@@ -88,7 +91,19 @@ export default function MapRadius({ area, radiusKm, onAreaChange, listings, onSe
         })
         .addTo(layer);
     }
-  }, [listings, colorFor]);
+    // Without a search area (Saved tab), show all the dots.
+    const points = listings.filter((apartment) => apartment.lat != null && apartment.lng != null).map((apartment) => [apartment.lat!, apartment.lng!] as L.LatLngTuple);
+    if (!pickArea && points.length && map.current) map.current.fitBounds(L.latLngBounds(points), { padding: [30, 30], maxZoom: 14 });
+  }, [listings, colorFor, pickArea]);
+
+  if (!pickArea) {
+    return (
+      <div className="map-radius">
+        <div aria-label="Map of your saved homes" className="map-box" ref={container} role="application" />
+        <small className="filter-hint">Click a dot to open the listing.</small>
+      </div>
+    );
+  }
 
   return (
     <div className="map-radius">

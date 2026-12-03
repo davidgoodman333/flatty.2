@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import DataNotice from "./DataNotice";
 import Icon from "./Icon";
 
 type Props = {
@@ -6,6 +7,8 @@ type Props = {
   ctaLabel: string;
   /** User test, group B: show only the reply level, without the percentage and the facts behind it. */
   levelOnly?: boolean;
+  /** Opened from a listing's "How Flatty estimates this": start at that section. */
+  focus?: "reply" | null;
   onStart: () => void;
 };
 
@@ -14,13 +17,14 @@ const reducedMotion = () => typeof window !== "undefined" && window.matchMedia("
 type RevealProps = {
   as?: "div" | "article" | "header" | "aside";
   className?: string;
+  id?: string;
   /** Milliseconds to wait, so neighbours appear one after the other. */
   delay?: number;
   children: React.ReactNode | ((shown: boolean) => React.ReactNode);
 };
 
 // Fades and rises into place the first time it scrolls into view.
-function Reveal({ as = "div", className = "", delay = 0, children }: RevealProps) {
+function Reveal({ as = "div", className = "", id, delay = 0, children }: RevealProps) {
   const Tag = as as "div";
   const ref = useRef<HTMLDivElement>(null);
   const [shown, setShown] = useState(false);
@@ -39,7 +43,7 @@ function Reveal({ as = "div", className = "", delay = 0, children }: RevealProps
     return () => observer.disconnect();
   }, []);
   return (
-    <Tag className={`${className} reveal${shown ? " in" : ""}`} ref={ref} style={{ "--delay": `${delay}ms` } as React.CSSProperties}>
+    <Tag className={`${className} reveal${shown ? " in" : ""}`} id={id} ref={ref} style={{ "--delay": `${delay}ms` } as React.CSSProperties}>
       {typeof children === "function" ? children(shown) : children}
     </Tag>
   );
@@ -76,14 +80,38 @@ const REPLIES = [
 const SEARCHES = [
   { types: ["Studio"], from: 12, to: 52, rent: "CHF 700 – 1,400", found: 41 },
   { types: ["Room", "Studio"], from: 4, to: 40, rent: "CHF 500 – 1,150", found: 87 },
-  { types: ["Apartment"], from: 30, to: 74, rent: "CHF 1,250 – 2,100", found: 29 },
+  { types: ["Flat"], from: 30, to: 74, rent: "CHF 1,250 – 2,100", found: 29 },
+];
+// What raises or lowers the reply chance: the factors in backend/rules.toml ([reply.factors]), in the
+// words the listing page uses. Keep the two in step when a factor is added or removed there.
+const RAISES = [
+  "A private landlord",
+  "The listing mentions students",
+  "A temporary stay, or free for the period you need",
+  "Rent above the usual level (fewer people apply)",
+  "You speak a language the landlord asks for",
+  "You have a residence permit, a Swiss phone number, a Swiss bank account, a guarantor in Switzerland or someone for viewings",
+];
+const LOWERS = [
+  "Written in a language you don’t speak",
+  "Asks for a language you don’t speak",
+  "Not looking for students",
+  "Wants a stay of a year or more",
+  "Cheap for the area (many other applicants)",
 ];
 const EMAILS = [
   { key: "English", label: "English", greeting: "Hello,", closing: "Kind regards" },
   { key: "German", label: "Deutsch", greeting: "Guten Tag", closing: "Freundliche Grüsse" },
 ];
 
-export default function HowItWorks({ ctaLabel, levelOnly = false, onStart }: Props) {
+export default function HowItWorks({ ctaLabel, levelOnly = false, focus = null, onStart }: Props) {
+  // Opened from a listing's "How Flatty estimates this" (user tests T09, T11): go straight to that part.
+  useEffect(() => {
+    if (focus !== "reply" || levelOnly) return;
+    const frame = requestAnimationFrame(() => document.getElementById("reply-estimate")?.scrollIntoView({ block: "start" }));
+    return () => cancelAnimationFrame(frame);
+  }, [focus, levelOnly]);
+
   // One clock drives every demo. With "reduce motion" switched on, the demos stand still.
   const [still] = useState(reducedMotion);
   const [tick, setTick] = useState(0);
@@ -107,8 +135,8 @@ export default function HowItWorks({ ctaLabel, levelOnly = false, onStart }: Pro
         <span className="step-code">HOW FLATTY WORKS</span>
         <h1>From your needs<br />to a reply.</h1>
         <p>
-          Flatty collects student housing around Bern, checks every listing with its own AI models and shows you where a
-          landlord is most likely to answer. No cloud AI service is involved.
+          Flatty collects student housing around Bern, checks every listing for scam warning signs, estimates whether the
+          landlord will reply to you and drafts your application e-mail.
         </p>
       </Reveal>
 
@@ -118,7 +146,7 @@ export default function HowItWorks({ ctaLabel, levelOnly = false, onStart }: Pro
           <div>
             <span className="tree-number">01</span>
             <h2>Tell Flatty what you need</h2>
-            <p>Six short steps: budget, where you study, what matters nearby and your situation.</p>
+            <p>Six short steps: budget, where you study, what matters nearby, your situation and when you need the home.</p>
           </div>
           <div className="tree-demo demo-chips" aria-hidden="true">
             {PROFILE_CHIPS.map((chip, index) => (
@@ -150,7 +178,7 @@ export default function HowItWorks({ ctaLabel, levelOnly = false, onStart }: Pro
             <span className="tree-number">03</span>
             <span className="tree-card-icon">?</span>
             <h3>Checks the scam risk</h3>
-            <p>A model gives every listing a risk score and says why. Flatty warns you. It never hides a home.</p>
+            <p>Every listing gets a scam risk with the reasons: its wording, price, photos (the lowest risk needs at least six) and who lists it. Flatty links to reviews of the agency and never hides a home.</p>
             <div className={`tree-demo demo-risk ${risk.tone}`} aria-hidden="true">
               <div><span className="demo-status">{risk.label}</span><strong>{risk.score}%</strong></div>
               <div className="demo-meter"><span style={{ width: `${risk.score}%` }} /></div>
@@ -161,7 +189,7 @@ export default function HowItWorks({ ctaLabel, levelOnly = false, onStart }: Pro
             <span className="tree-number">04</span>
             <span className="tree-card-icon"><Icon name="mail" size={21} /></span>
             <h3>Estimates your reply chance</h3>
-            <p>Who is renting, what the listing says and your own situation show how likely an answer is.</p>
+            <p>Who is renting, who they are looking for (for example women only or German speakers) and your own situation show how likely an answer is.</p>
             <div className={`tree-demo demo-reply ${reply.level}`} aria-hidden="true" key={reply.level}>
               <div><span className="demo-status">{reply.label}</span>{!levelOnly && <strong>{reply.score}%</strong>}</div>
               {!levelOnly && <ul>{reply.reasons.map(([sign, text]) => <li key={text}><b>{sign}</b>{text}</li>)}</ul>}
@@ -177,10 +205,10 @@ export default function HowItWorks({ ctaLabel, levelOnly = false, onStart }: Pro
             <span className="tree-number">05</span>
             <span className="tree-card-icon"><Icon name="map" size={21} /></span>
             <h3>Narrow it down</h3>
-            <p>Filter by type, rent, dates and a radius on the map. Found a place elsewhere? Paste its link or text.</p>
+            <p>Filter by type, rent, dates, an area on the map or women-only homes. Each listing shows its address, a map and the description, with an English translation.</p>
             <div className="tree-demo demo-filter" aria-hidden="true">
               <div className="demo-chips">
-                {["Room", "Studio", "Apartment"].map((type) => (
+                {["Room", "Studio", "Flat"].map((type) => (
                   <span className={search.types.includes(type) ? "demo-chip on" : "demo-chip"} key={type}>{type}</span>
                 ))}
               </div>
@@ -204,7 +232,7 @@ export default function HowItWorks({ ctaLabel, levelOnly = false, onStart }: Pro
             <span className="tree-number">07</span>
             <span className="tree-card-icon"><Icon name="mail" size={21} /></span>
             <h3>Write to the landlord</h3>
-            <p>Flatty drafts your application e-mail in English and German. Tick what's true about you, and it's added to both.</p>
+            <p>Flatty drafts your e-mail in English and German, with your move-in date. Tick what's true, like non-smoker, and it joins both versions. Then copy it and go to the listing.</p>
             <div className="tree-demo demo-email" aria-hidden="true">
               <div className="demo-switch">
                 {EMAILS.map((item) => <span className={item.key === email.key ? "on" : ""} key={item.key}>{item.label}</span>)}
@@ -235,12 +263,37 @@ export default function HowItWorks({ ctaLabel, levelOnly = false, onStart }: Pro
         </Reveal>
       </section>
 
+      {/* Group B of the user test sees only the reply level, so not what lies behind it. */}
+      {!levelOnly && (
+        <Reveal as="aside" className="reply-explain" id="reply-estimate">
+          <span className="step-code">THE REPLY CHANCE</span>
+          <h2>How Flatty estimates it</h2>
+          <p>
+            Every listing starts from the same base chance. Flatty then looks for the points below in the listing and in your
+            profile, and each one it finds raises or lowers the chance. Who the landlord is looking for is read from the
+            description by Flatty’s local AI.
+          </p>
+          <div className="reply-explain-lists">
+            <div>
+              <span className="breakdown-label">Raises it</span>
+              <ul>{RAISES.map((item) => <li key={item}><b>+</b>{item}</li>)}</ul>
+            </div>
+            <div>
+              <span className="breakdown-label">Lowers it</span>
+              <ul>{LOWERS.map((item) => <li key={item}><b>−</b>{item}</li>)}</ul>
+            </div>
+          </div>
+          <p>
+            How much each point counts is the team’s own assumption: Flatty has no real replies to learn from yet. From 50% a
+            reply counts as likely. Use the percentage to compare listings, not as a promise. Each listing page shows the points
+            that apply to you.
+          </p>
+        </Reveal>
+      )}
+
       <aside className="local-note">
-        <strong>WHERE YOUR DATA GOES</strong>
-        <span>
-          The models run on Flatty’s own computer, not at a cloud AI provider. With an account, your e-mail address, profile and saved
-          homes are stored there so Flatty can remember you. You can delete the account at any time under “Edit profile”.
-        </span>
+        <strong>HOW FLATTY USES YOUR DATA</strong>
+        <DataNotice />
       </aside>
     </main>
   );

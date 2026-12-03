@@ -17,9 +17,9 @@
 # ======================================================================================
 # 1. RISK: is this listing a scam?
 # ======================================================================================
-# Two parts are added in log-odds:
-#   a) the text model (machine learning on the listing text, trained by app/ml/train.py),
-#      helped by the red-flag phrases below;
+# Two parts are added in log-odds, both fixed rules (no trained text model since December 2026,
+# see app/scoring.py):
+#   a) the red-flag phrases below, weighted in [risk.text_fallback];
 #   b) the listing signals below (price, photos, description length, who lists it, ...).
 
 [risk]
@@ -36,7 +36,7 @@ address_sources = ["flatfox"]
 # Known non-profit housing organisations.
 trusted_providers = ["studentlodge"]
 
-# Used only before the text model is trained for the first time: bias + weight of each phrase.
+# The text part of the score: bias + weight of each red-flag phrase found (sigmoid(-3.0) is about 5 %).
 [risk.text_fallback]
 bias = -3.0
 deposit_before_viewing = 1.6
@@ -146,7 +146,7 @@ weight = 0.6
 
 [risk.signals.many_photos]
 when = "At least at_least photos (photo_sources only)"
-at_least = 5
+at_least = 6  # 5 until December 2026: the team decided the lowest risk needs at least 6 photos
 weight = -0.5
 
 [risk.signals.no_address]
@@ -213,8 +213,8 @@ detail = "Short stays are often let to students"
 when = "The listing says it is long-term, or asks for a stay of a year or more (phrases below). Listings that say nothing about the period don't count."
 weight = -0.3
 icon = "home"
-title = "Long-term only"
-detail = "Landlords looking for a year or more rarely pick students"
+title = "Wants a stay of a year or more"   # user test T12 asked what "long-term" means
+detail = "Landlords looking for a long stay rarely pick students"
 # Searched in the title, description and availability text (case-insensitive).
 phrases = ['''unbefristet''', '''unlimited''', '''indefinite''', '''long[- ]term''', '''langfristig''', '''langzeit''', '''auf dauer''', '''dauermiete''', '''(mindestens|mind\.?|min\.?) ?(1|ein|einem) jahr''', '''(1|ein) jahr oder (länger|mehr)''', '''(at least|minimum( of)?|min\.?) ?(1|one) year''', '''(1|one) year or (longer|more)''', '''rental period of (1|one) year''', '''mietdauer von (mindestens |mind\.? )?(1|einem) jahr''']
 
@@ -415,3 +415,23 @@ Return {"wishes": []} if no sentence states a wish. Never guess.'''
 [ai.wishes.verify_prompt]
 text = '''
 You check one sentence from a Swiss rental listing. Answer yes only if the sentence itself states the wish about the NEW tenant. Answer no if it only describes the landlord or the people who already live there ("Ich bin berufstätig", "Alle sprechen Mundart"), or if the wish is not in the sentence.'''
+
+# Step 4, without the AI: a gender wish the small model misses. It finds "(weiblich)", "Frau" or "only
+# girls", but not a plain "Ich suche eine Mitbewohnerin" (6 of 34 listings in December 2026). Used only when
+# the AI found no gender wish. Case-sensitive, so "MitbewohnerIn" (anyone) isn't read as the female form.
+[ai.wishes.gender_rule]
+# The sentence must ask for someone…
+seeking = ['''(?i:\bsuch\w*)''', '''(?i:\bgesucht\b)''', '''(?i:\bwanted\b)''', '''(?i:looking for)''']
+# …name the new tenant in the female form, after "eine"/"zwei" or at the start before "gesucht"…
+female = [
+  '''\b(?:[Ee]ine|[Zz]wei|[Dd]rei|[Vv]ier)\s+(?:[\w,-]+\s+){0,3}?(?:Mitbewohnerinnen|Mitbewohnerin|Nachmieterin|Untermieterin|Studentin|Mieterin)\b''',
+  '''^\W*(?:[Nn]eue\s+)?(?:Mitbewohnerinnen|Mitbewohnerin|Nachmieterin|Untermieterin)\b.*\bgesucht\b''',
+]
+# …and not also welcome anyone: the male or neutral form, "eine/n", "Person" ("Mitbewohner*in" arrives as
+# "Mitbewohner in", since the Markdown stars are taken out first).
+anyone = [
+  '''\b(?:Mitbewohner|Nachmieter|Untermieter|Student|Mieter)\b''', '''MitbewohnerIn''', '''\w/\w''', '''(?i:\bperson\b)''',
+  '''(?i:\beinen\b)''', '''Studierende''',
+]
+# "preferred" if the sentence softens it; otherwise "required".
+preferred = ['''(?i:vorzugsweise)''', '''(?i:\bgerne?\b)''', '''(?i:\bideal)''', '''(?i:bevorzugt)''', '''(?i:am liebsten)''']

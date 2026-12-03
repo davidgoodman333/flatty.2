@@ -1,18 +1,20 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  ApiError, ApiUnavailable, checkLink, checkListingOnline, deleteAccount, demoApartments, emptyFilters, fetchSaved, fetchSession,
-  fetchSources, generateText, logOut, matchListings, PAGE_SIZE, saveListing, savePreferences, translateEmail, unsaveListing,
+  ApiError, checkListingOnline, deleteAccount, demoApartments, emptyFilters, fetchSaved, fetchSession,
+  fetchSources, generateText, logOut, matchListings, PAGE_SIZE, saveListing, savePreferences, translateDescription, translateEmail, unsaveListing,
   type Account, type Apartment, type EmailLanguage, type Filters, type ListingStatus, type Profile, type Reason, type SavedItem,
   type Session, type SortKey, type SourceInfo,
 } from "./api";
 import AuthBox, { type AuthMode } from "./AuthBox";
+import DataNotice from "./DataNotice";
 import Feedback from "./Feedback";
 import HowItWorks from "./HowItWorks";
 import Icon from "./Icon";
+import ListingMap from "./ListingMap";
 import { APARTMENT_TYPES, AREAS, BUDGET_MAX, BUDGET_MIN, CAMPUSES, CAMPUS_GROUPS, COUNTRIES, findCampus, MAIN_LANGUAGES, OTHER_LANGUAGES, PRIORITIES } from "./options";
 import MapRadius from "./MapRadius";
 import PreferencesDrawer from "./PreferencesDrawer";
-import { assembleEmail, HOBBIES, restoreFixed, stripFixed, updateEmail, type Contact, type EmailFacts, type TipKey } from "./emailParts";
+import { assembleEmail, HOBBIES, listingSmiley, restoreFixed, stripFixed, updateEmail, type Contact, type EmailFacts, type TipKey } from "./emailParts";
 
 const SORT_OPTIONS: [SortKey, string][] = [
   ["reply", "Best reply chance"], ["price_asc", "Price: low to high"], ["price_desc", "Price: high to low"],
@@ -21,13 +23,13 @@ const SORT_OPTIONS: [SortKey, string][] = [
 const TYPE_FILTERS: [string, string, string][] = [
   ["Shared apartment", "Room", "In a shared flat or residence, shared kitchen"],
   ["Studio", "Studio", "1–1.5 rooms, own kitchen and bathroom, up to 50 m²"],
-  ["Proper flat", "Apartment or house", "2+ rooms, or a 1.5-room flat over 50 m²"],
+  ["Proper flat", "Flat", "2+ rooms, or a 1.5-room flat over 50 m²; houses too"],
 ];
 const KIND_DESCRIPTIONS: Record<string, string> = {
   Room: "Room (shared kitchen or flat)",
   Studio: "Studio (own kitchen and bathroom)",
-  Apartment: "Apartment",
-  House: "House",
+  Apartment: "Flat",
+  House: "Flat (house)",
 };
 const FEATURE_FILTERS = ["Furnished", "Balcony or garden", "Pets allowed", "Dishwasher", "Washing machine", "Lift", "Parking", "Wheelchair accessible"];
 const PRICE_GAP = 100; // smallest distance between the two price handles
@@ -48,11 +50,11 @@ const formatDate = (value: string) => new Date(value).toLocaleDateString("en-GB"
 // Filters inside the "More filters" panel (the second step of the filter box).
 const countActiveFilters = (filters: Filters) =>
   [filters.roomsMin, filters.surfaceMin, filters.maxRisk].filter((value) => value !== null).length + filters.features.length
-  + (filters.rental !== "any" ? 1 : 0) + (filters.withPhotos ? 1 : 0) + (filters.sources.length ? 1 : 0);
-// Type and maximum price are preferences, so "Reset filters" leaves them alone.
+  + (filters.rental !== "any" ? 1 : 0) + (filters.withPhotos ? 1 : 0) + (filters.womenOnly ? 1 : 0) + (filters.sources.length ? 1 : 0);
+// Type, maximum price and the dates are the student's own needs (the setup asks for them, and the dates go
+// into the application e-mail), so "Reset filters" leaves them alone.
 const hasAnyFilter = (filters: Filters) =>
-  countActiveFilters(filters) > 0 || filters.priceMin !== null || filters.availableBy !== null || filters.neededUntil !== null
-  || filters.areaLat !== null;
+  countActiveFilters(filters) > 0 || filters.priceMin !== null || filters.areaLat !== null;
 // "1 Feb 2027 – 30 Jun 2027" for the period the student needs the home.
 const periodLabel = (from: string | null, until: string | null) =>
   from && until ? `${formatDate(from)} – ${formatDate(until)}` : from ? `From ${formatDate(from)}` : until ? `Until ${formatDate(until)}` : "";
@@ -82,6 +84,47 @@ const storeContact = (value: RememberedContact | null) => {
     // Private window or blocked storage: the details just aren't remembered.
   }
 };
+// Without an account (a guest or a user-test participant), the profile, filters and sort order are kept in
+// this browser tab, so a reload doesn't send the student back to the setup (user test T08). With an account
+// the server remembers them instead. `owner` keeps one tester's answers from appearing for the next
+// participant in the same tab. Cleared on log-out and at the end of a test session.
+const SEARCH_KEY = "flatty-search-v1";
+type StoredSearch = { owner: string; profile: Profile; filters: Filters; sort: SortKey };
+const readSearch = (owner: string): StoredSearch | null => {
+  try {
+    const stored = window.sessionStorage.getItem(SEARCH_KEY);
+    const parsed = stored ? (JSON.parse(stored) as StoredSearch) : null;
+    return parsed && parsed.owner === owner && parsed.profile && parsed.filters ? parsed : null;
+  } catch {
+    return null;
+  }
+};
+const storeSearch = (value: StoredSearch | null) => {
+  try {
+    if (value) window.sessionStorage.setItem(SEARCH_KEY, JSON.stringify(value));
+    else window.sessionStorage.removeItem(SEARCH_KEY);
+  } catch {
+    // Private window or blocked storage: the search just isn't kept.
+  }
+};
+const searchOwner = (tester: { id: string } | null | undefined) => (tester ? `tester:${tester.id}` : "guest");
+
+// The listing description as plain text: Flatfox writes Markdown (**bold**, _italic_, "*   " bullets).
+const plainDescription = (text: string) => text
+  .replace(/\r\n?/g, "\n")
+  .replace(/\*\*(.+?)\*\*/g, "$1")
+  .replace(/__(.+?)__/g, "$1")
+  .replace(/^[ \t]*[*+-][ \t]+/gm, "• ")
+  .replace(/(^|[\s(])[_*]([^_*\n]+?)[_*](?=[\s).,!?:;]|$)/gm, "$1$2")
+  .replace(/^#{1,6}[ \t]+/gm, "")
+  .replace(/\\([*_#\\[\]()-])/g, "$1")
+  .replace(/[ \t]+\n/g, "\n")
+  .replace(/\n{3,}/g, "\n\n")
+  .trim();
+// Longer than this, the description opens with a "Show the whole description" button.
+const DESCRIPTION_PREVIEW_CHARS = 600;
+const DESCRIPTION_PREVIEW_LINES = 8;
+
 const validPhone = (phone: string) => /^[+()\d\s/.-]{6,25}$/.test(phone) && (phone.match(/\d/g)?.length ?? 0) >= 6;
 const validAge = (age: string) => /^\d{2}$/.test(age) && Number(age) >= 16 && Number(age) <= 99;
 const validEmail = (email: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) && email.length <= 120;
@@ -111,15 +154,28 @@ const replyColor = (apartment: Apartment) => (apartment.replyLevel === "likely" 
 const SPLIT_VIEW_QUERY = "(min-width: 1200px)";
 
 type Screen = "welcome" | "about" | "onboarding" | "browse" | "result";
+// One browser history entry per screen (and per setup step), so the browser's Back button and the trackpad
+// gesture go back inside Flatty instead of leaving it (user tests T06, T08, T11). `prev` is the entry it was
+// opened from; `scrollY` is where the results were scrolled to when a listing was opened.
+type NavState = { flatty: true; screen: Screen; step: number; prev?: { screen: Screen; step: number }; scrollY?: number };
+const navState = (): NavState | null => {
+  const state = window.history.state as NavState | null;
+  return state && state.flatty ? state : null;
+};
+const isAppScreen = (value: unknown): value is Screen =>
+  value === "welcome" || value === "about" || value === "onboarding" || value === "browse" || value === "result";
 const WEIGHTS_NOTE = "How much each point counts is Flatty's own assumption. It is not yet checked against real replies.";
 // A point that raises the reply chance shows "+", one that lowers it "−" (how much each counts stays internal).
 const signedShare = (reason: Reason) => (reason.tone === "warn" ? "−" : "+");
 const REASON_GROUPS: [Reason["tone"], string][] = [["yes", "Why you’re likely to hear back"], ["warn", "Why you might not"]];
 const sourceLabel = (apartment: Apartment) => (apartment.sourceName === "Pasted listing" ? "the website" : apartment.sourceName);
 
-const naturalList = (items: string[]) => {
-  if (items.length <= 1) return items[0] || "";
-  return `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`;
+// The area and, if the website gives it, the address: "Holligen · Fellerstrasse 50, 3027 Bern". Only the
+// address if it already names the area ("Gossetstrasse 19, 3084 Wabern").
+const placeLine = (apartment: Apartment) => {
+  const address = apartment.address?.trim();
+  if (!address) return apartment.area;
+  return address.toLowerCase().includes(apartment.area.toLowerCase()) ? address : `${apartment.area} · ${address}`;
 };
 
 const riskLevel = (score: number) => {
@@ -130,6 +186,10 @@ const riskLevel = (score: number) => {
 
 export default function App() {
   const [screen, setScreen] = useState<Screen>("welcome");
+  // Browser history (see NavState): the first entry and automatic moves (a remembered search on page load)
+  // replace the current entry; everything else adds one.
+  const replaceNav = useRef(true);
+  const pendingScroll = useRef<number | null>(null);
   // Who is logged in. null until the back-end has answered (or turned out not to be running).
   const [session, setSession] = useState<Session | null>(null);
   const account = session?.user ?? null;
@@ -146,7 +206,12 @@ export default function App() {
   const [justSaved, setJustSaved] = useState(""); // id of the home whose heart was just tapped (it pops once)
   const savedPreferences = useRef("");
   const [aboutReturn, setAboutReturn] = useState<Screen>("welcome");
+  // "How Flatty estimates this" on the listing page opens How it works at the reply section.
+  const [aboutFocus, setAboutFocus] = useState<"reply" | null>(null);
   const [step, setStep] = useState(1);
+  // The setup's last step needs this tick (user test T08: no data-protection notice or consent).
+  const [consent, setConsent] = useState(false);
+  const [showDataNotice, setShowDataNotice] = useState(false);
   const [fullName, setFullName] = useState("");
   // The setup starts with nothing selected: the student chooses every answer.
   const [languages, setLanguages] = useState<string[]>([]);
@@ -175,11 +240,7 @@ export default function App() {
   const [aboutMe, setAboutMe] = useState("");
   const [tips, setTips] = useState<string[]>([]);
   const [hobbies, setHobbies] = useState<string[]>([]);
-  const [activeTab, setActiveTab] = useState<"search" | "link" | "saved">("search");
-  const [link, setLink] = useState("");
-  const [pastedText, setPastedText] = useState("");
-  const [linkProblem, setLinkProblem] = useState<{ message: string; askForText: boolean } | null>(null);
-  const [checkingLink, setCheckingLink] = useState(false);
+  const [activeTab, setActiveTab] = useState<"search" | "saved">("search");
   const [apartments, setApartments] = useState<Apartment[]>([]);
   const [totalMatches, setTotalMatches] = useState(0);
   const [liveData, setLiveData] = useState(false);
@@ -195,6 +256,13 @@ export default function App() {
   const [sources, setSources] = useState<SourceInfo[]>([]);
   const [sourceCounts, setSourceCounts] = useState<Record<string, number>>({});
   const [photoIndex, setPhotoIndex] = useState(0);
+  const [showFullDescription, setShowFullDescription] = useState(false);
+  // "Translate into English" under a German description: the translation for one listing, shown instead of the original.
+  const [descriptionTranslation, setDescriptionTranslation] = useState<{ id: string; text: string } | null>(null);
+  const [showTranslation, setShowTranslation] = useState(false);
+  const [translatingDescription, setTranslatingDescription] = useState(false);
+  const [descriptionError, setDescriptionError] = useState("");
+  const descriptionRequest = useRef(0);
   const [updatedAt, setUpdatedAt] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [showPreferences, setShowPreferences] = useState(false);
@@ -205,6 +273,7 @@ export default function App() {
   const listingRequest = useRef(0);
   const openListingId = useRef("");
   const lastQuery = useRef("");
+  const filterBox = useRef<HTMLDivElement>(null);
   const [selectedApartment, setSelectedApartment] = useState<Apartment>(demoApartments[0]);
   // "Apply": the e-mail draft comes in both languages; each one appears as soon as it is written.
   // The student can edit either version; the other one is then out of date until "Update translation".
@@ -228,7 +297,10 @@ export default function App() {
   const [rememberContact, setRememberContact] = useState(false);
   const [contactRemembered, setContactRemembered] = useState(false);
   // Asked before the draft is written if the profile has no age; "Skip" isn't asked again in this visit.
+  // "Before Flatty writes": the age (optional) and, if the search has none, the move-in date (always in the e-mail).
   const [ageStep, setAgeStep] = useState(false);
+  const [dateInput, setDateInput] = useState("");
+  const needDate = !filters.availableBy && !filters.neededUntil;
   const [ageInput, setAgeInput] = useState("");
   const [ageSkipped, setAgeSkipped] = useState(false);
   const emailRequest = useRef(0);
@@ -243,7 +315,10 @@ export default function App() {
       case 2: return unanswered([[destination, "where you study"], [areas.length || filters.areaLat !== null ? "yes" : "", "a preferred area (or choose one on the map)"]]);
       case 4: return unanswered([[fullName.trim(), "your name"], [country, "where you are from"], [hasGuarantor, "the guarantor question"], [hasViewingPerson, "the viewings question"]]);
       case 5: return unanswered([[hasSwissNumber, "Swiss phone number"], [hasSwissBank, "Swiss bank account"], [hasResidencePermit, "residence permit"]]);
-      case 6: return unanswered([[apartmentTypes.length ? "yes" : "", "an apartment type"], [filters.availableBy ?? "", "when you need it (from)"]]);
+      case 6: return unanswered([
+        [apartmentTypes.length ? "yes" : "", "a type of home"], [filters.availableBy ?? "", "when you need it (from)"],
+        [consent ? "yes" : "", "your agreement to how Flatty uses your answers"],
+      ]);
       default: return [];
     }
   };
@@ -260,7 +335,11 @@ export default function App() {
   const emailFacts: EmailFacts = {
     tips, hobbies, contact, neededFrom: profile.neededFrom ?? "", neededUntil: profile.neededUntil ?? "",
     viewingPerson: hasViewingPerson === "yes", hasGuarantor: hasGuarantor === "yes",
-    permit: hasResidencePermit, bank: hasSwissBank,
+    temporary: Boolean(selectedApartment.isTemporary),
+    // Flatty's "Room" is a room with a shared kitchen or flat (backend/app/kinds.py); studios and flats aren't shared.
+    shared: selectedApartment.kind === "Room",
+    // Mirrors a ":)" or emoji the listing itself uses (src/emailParts.ts listingSmiley).
+    smiley: listingSmiley(`${selectedApartment.originalTitle ?? selectedApartment.title}\n${selectedApartment.description ?? ""}`),
   };
   const factsKey = JSON.stringify(emailFacts);
   const latestFacts = useRef(emailFacts);
@@ -321,9 +400,25 @@ export default function App() {
     fetchSession().then((next) => {
       if (cancelled) return;
       setSession(next);
-      if (!next.user) return;
+      if (!next.user) {
+        // A guest or test participant who reloaded the page: their search is still in this tab.
+        const stored = next.available && !(next.private && !next.tester) ? readSearch(searchOwner(next.tester)) : null;
+        if (stored) {
+          setProfile(stored.profile);
+          setFilters({ ...emptyFilters, ...stored.filters, types: [], priceMax: null });
+          if (stored.sort) setSort(stored.sort);
+          setOnboarded(true);
+          setConsent(true);
+          replaceNav.current = true;
+          setScreen("browse");
+        }
+        return;
+      }
       restore(next.user);
-      if (next.user.profile) setScreen("browse");
+      if (next.user.profile) {
+        replaceNav.current = true;
+        setScreen("browse");
+      }
       refreshSaved();
     });
     return () => { cancelled = true; };
@@ -409,6 +504,7 @@ export default function App() {
   // Logging out starts from a clean page, so nothing of the profile stays in the browser tab.
   const signOut = async () => {
     storeContact(null); // remembered phone and e-mail go too
+    storeSearch(null);
     try {
       await logOut();
     } finally {
@@ -421,6 +517,7 @@ export default function App() {
     try {
       await deleteAccount();
       storeContact(null);
+      storeSearch(null);
       window.location.reload();
     } catch (error) {
       if (!sessionEnded(error)) setNotice("Couldn’t delete the account. Please try again.");
@@ -440,13 +537,23 @@ export default function App() {
     }
   };
 
-  const openAbout = () => {
+  const openAbout = (focus: "reply" | null = null) => {
     setAboutReturn(screen);
+    setAboutFocus(focus);
     setScreen("about");
     window.scrollTo(0, 0);
   };
-  // Back to where "How it works" was opened from, if that was the search.
-  const leaveAbout = () => (aboutReturn === "browse" || aboutReturn === "result" ? setScreen(aboutReturn) : startSearch());
+  // Back to where "How it works" was opened from, if that was the search. If the page was opened from
+  // there, the browser's Back does it, so the history doesn't grow.
+  const leaveAbout = () => {
+    if (aboutReturn !== "browse" && aboutReturn !== "result") {
+      startSearch();
+    } else if (navState()?.screen === "about" && navState()?.prev?.screen === aboutReturn) {
+      window.history.back();
+    } else {
+      setScreen(aboutReturn);
+    }
+  };
 
   const loadListings = async (append = false) => {
     const request = ++listingRequest.current;
@@ -512,6 +619,80 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [screen, activeTab, account?.email]);
 
+  // Without an account, keep the search in this tab (see SEARCH_KEY); with one, the server has it.
+  useEffect(() => {
+    if (!session) return;
+    if (account) {
+      storeSearch(null);
+      return;
+    }
+    if (!onboarded || (session.private && !tester)) return;
+    storeSearch({ owner: searchOwner(tester), profile, filters, sort });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [session, account, tester?.id, onboarded, queryKey]);
+
+  // Browser history ----------------------------------------------------------------------
+  // Each screen (and each setup step) gets its own entry. Arriving through Back or Forward, the entry is
+  // already the current one, so nothing is added.
+  useEffect(() => {
+    const target = { screen, step: screen === "onboarding" ? step : 0 };
+    const current = navState();
+    if (replaceNav.current || !current) {
+      replaceNav.current = false;
+      window.history.replaceState({ flatty: true, ...target } satisfies NavState, "");
+      return;
+    }
+    if (current.screen === target.screen && current.step === target.step) return;
+    window.history.pushState({ flatty: true, ...target, prev: { screen: current.screen, step: current.step } } satisfies NavState, "");
+  }, [screen, step]);
+
+  const onboardedRef = useRef(onboarded);
+  onboardedRef.current = onboarded;
+  useEffect(() => {
+    // Flatty puts the scroll position back itself (the results are drawn again when you come back).
+    if ("scrollRestoration" in window.history) window.history.scrollRestoration = "manual";
+    const onPop = () => {
+      const state = navState();
+      if (!state || !isAppScreen(state.screen)) return;
+      let target: Screen = state.screen;
+      // Entries left from before a reload: the listing isn't open any more, or there is no search yet.
+      if (target === "result" && !openListingId.current) target = "browse";
+      if ((target === "browse" || target === "result") && !onboardedRef.current) target = "welcome";
+      if (target !== state.screen) window.history.replaceState({ ...state, screen: target, step: 0 } satisfies NavState, "");
+      if (target === "onboarding") setStep(Math.min(6, Math.max(1, state.step || 1)));
+      pendingScroll.current = target === "browse" ? state.scrollY ?? 0 : 0;
+      setMenuOpen(false);
+      setScreen(target);
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
+
+  // After Back or Forward: the results where they were, every other screen from the top.
+  useEffect(() => {
+    if (pendingScroll.current === null) return;
+    const y = pendingScroll.current;
+    pendingScroll.current = null;
+    window.requestAnimationFrame(() => window.scrollTo(0, y));
+  }, [screen, step]);
+
+  // The listing page's "Back to results": the browser's Back if the listing was opened from the results,
+  // so the history doesn't grow and the scroll position comes back.
+  const backToResults = () => {
+    const current = navState();
+    if (current?.screen === "result" && current.prev?.screen === "browse") window.history.back();
+    else setScreen("browse");
+  };
+  // The setup's "Back" button, the same way.
+  const previousStep = () => {
+    const current = navState();
+    if (current?.screen === "onboarding" && current.step === step && current.prev?.screen === "onboarding" && current.prev.step === step - 1) {
+      window.history.back();
+    } else {
+      setStep(step - 1);
+    }
+  };
+
   const enabledSources = sources.filter((source) => source.scraping_allowed);
   const blockedSources = sources.filter((source) => !source.scraping_allowed);
   const activeSources = filters.sources.length ? filters.sources : enabledSources.map((source) => source.key);
@@ -550,6 +731,14 @@ export default function App() {
   const toggleMainFilters = () => {
     if (showMainFilters) setShowFilters(false);
     setShowMainFilters(!showMainFilters);
+    // Closed, the bar sticks to the top while the results scroll (user test T11). Opened, it goes back to its
+    // place above the results, so scroll there if that is now above the screen.
+    if (!showMainFilters) {
+      requestAnimationFrame(() => {
+        const box = filterBox.current;
+        if (box && box.getBoundingClientRect().top < 0) box.scrollIntoView({ block: "start" });
+      });
+    }
   };
 
   const finishOnboarding = () => {
@@ -559,9 +748,17 @@ export default function App() {
   };
 
   const checkApartment = (apartment: Apartment = apartments[0] ?? demoApartments[0]) => {
+    // Remember how far down the results were, for Back.
+    const current = navState();
+    if (screen === "browse" && current?.screen === "browse") window.history.replaceState({ ...current, scrollY: window.scrollY } satisfies NavState, "");
     setSelectedApartment(apartment);
     closeApplication();
     setPhotoIndex(0);
+    setShowFullDescription(false);
+    descriptionRequest.current += 1; // a translation still running is for the previous listing
+    setShowTranslation(false);
+    setTranslatingDescription(false);
+    setDescriptionError("");
     setScreen("result");
     window.scrollTo(0, 0);
     openListingId.current = apartment.id;
@@ -586,33 +783,16 @@ export default function App() {
 
   const listingGone = listingStatus.available === false;
 
-  const checkPastedListing = async (input: { url?: string; text?: string }) => {
-    setCheckingLink(true);
-    setLinkProblem(null);
-    try {
-      checkApartment(await checkLink(profile, input));
-    } catch (error) {
-      if (error instanceof ApiUnavailable) {
-        checkApartment(demoApartments[0]);
-      } else if (error instanceof ApiError) {
-        setLinkProblem({ message: error.message, askForText: ["source_blocked", "robots_disallow", "fetch_failed", "not_html"].includes(error.code) });
-      } else {
-        setLinkProblem({ message: "Something went wrong. Please try again.", askForText: true });
-      }
-    } finally {
-      setCheckingLink(false);
-    }
-  };
-
   // Used only when the back-end can't be reached (demo mode).
   const fallbackEmail = (language: EmailLanguage) => {
     const name = fullName.trim();
     // Only the opening, like the back-end's "core" e-mail: the fixed sentences are added by assembleEmail.
+    // The listing by its area, never its title (expert review E01: copied titles read oddly).
     if (language === "German") {
       return [
         "Guten Tag",
         "",
-        `Ich interessiere mich für Ihr Inserat «${selectedApartment.originalTitle || selectedApartment.title}» (${selectedApartment.area}).`
+        `Ich interessiere mich sehr für Ihr Inserat (${selectedApartment.area}).`
           + (name ? ` Ich heisse ${name}.` : "") + ` Ich studiere ${campus.schoolDe}.`,
         "",
         "Freundliche Grüsse",
@@ -622,9 +802,8 @@ export default function App() {
     return [
       "Hello,",
       "",
-      `I am interested in your listing “${selectedApartment.title}” in ${selectedApartment.area}.` + (name ? ` My name is ${name}.` : "")
-        + (country && country !== "Other" ? ` I am from ${country} and study at ${campus.school}.` : ` I study at ${campus.school}.`)
-        + ` I speak ${naturalList(languages)}.`,
+      `I'm really interested in your listing in ${selectedApartment.area}.` + (name ? ` My name is ${name}.` : "")
+        + (country && country !== "Other" ? ` I am from ${country} and study at ${campus.school}.` : ` I study at ${campus.school}.`),
       "",
       "Kind regards",
       ...(name ? [name] : []),
@@ -686,9 +865,11 @@ export default function App() {
     setTranslating(false);
     setEmailCopied(false);
     setEmailNotice("");
-    // Age is part of the paragraph the AI writes, so it's asked first, once (it's saved in the profile).
-    if (!age && !ageSkipped) {
+    // Age is part of the paragraph the AI writes, so it's asked first, once (it's saved in the profile). The
+    // move-in date is always in the e-mail (expert E01), so a search without one is asked for it here too.
+    if ((!age && !ageSkipped) || needDate) {
       setAgeInput("");
+      setDateInput("");
       setAgeStep(true);
       return;
     }
@@ -710,8 +891,13 @@ export default function App() {
       // Built with the facts as they are now; the effect below catches up if they change later.
       const facts = latestFacts.current;
       setEmails((current) => ({ ...current, [language]: { text: assembleEmail(core.text, facts, language), engine: core.engine, facts } }));
+      // Only the local AI can put the student's own sentence into the opening; a template leaves it out.
+      if (forProfile.aboutMe?.trim() && core.engine.startsWith("template")) {
+        setEmailNotice("Flatty’s AI couldn’t add your sentence about yourself this time. Add it to the draft by hand.");
+      }
     }));
   };
+
 
   // A tip ticked, contact details added or removed, or the dates changed in the profile: every open
   // draft gets the matching fixed sentences, and the student's own wording stays.
@@ -734,14 +920,20 @@ export default function App() {
   }, [applying, emails, factsKey]);
 
   // The age question's answer (or "Skip"): the drafts start now.
+  const askAge = !age && !ageSkipped;
   const answerAge = (skip: boolean) => {
-    const value = skip ? "" : ageInput;
-    if (!skip && !validAge(value)) return;
-    if (skip) setAgeSkipped(true);
-    else setAge(value);
+    if (needDate && !dateInput) return;
+    let value = age;
+    if (askAge) {
+      value = skip ? "" : ageInput;
+      if (!skip && !validAge(value)) return;
+      if (skip) setAgeSkipped(true);
+      else setAge(value);
+    }
+    if (needDate) updateFilters({ availableBy: dateInput }); // saved in the search, and the drafts pick it up
     setAgeStep(false);
     const first: EmailLanguage = selectedApartment.language === "German" ? "German" : "English";
-    void draftEmails(emailRequest.current, first, { ...profile, age: value });
+    void draftEmails(emailRequest.current, first, { ...profile, age: value, neededFrom: needDate ? dateInput : profile.neededFrom });
   };
 
   const toggleTip = (tip: TipKey) => setTips((current) => (current.includes(tip) ? current.filter((item) => item !== tip) : [...current, tip]));
@@ -777,6 +969,85 @@ export default function App() {
 
   const emailDraft = emails[emailLanguage];
   const draftReady = Boolean(emails.English && emails.German);
+  const translationReady = descriptionTranslation?.id === selectedApartment.id;
+  const listingDescription = showTranslation && translationReady
+    ? plainDescription(descriptionTranslation.text)
+    : selectedApartment.description ? plainDescription(selectedApartment.description) : "";
+  // Translated once per listing; switching back and forth after that needs no new request.
+  const toggleTranslation = async () => {
+    if (showTranslation) {
+      setShowTranslation(false);
+      return;
+    }
+    if (translationReady) {
+      setShowTranslation(true);
+      return;
+    }
+    const request = ++descriptionRequest.current;
+    const id = selectedApartment.id;
+    setTranslatingDescription(true);
+    setDescriptionError("");
+    try {
+      const result = await translateDescription(id);
+      if (request !== descriptionRequest.current) return;
+      setDescriptionTranslation({ id, text: result.text });
+      setShowTranslation(true);
+    } catch (error) {
+      if (request !== descriptionRequest.current) return;
+      setDescriptionError(error instanceof ApiError && error.message ? error.message : "Couldn’t translate the description. Please try again.");
+    } finally {
+      if (request === descriptionRequest.current) setTranslatingDescription(false);
+    }
+  };
+  const descriptionIsLong = listingDescription.length > DESCRIPTION_PREVIEW_CHARS || listingDescription.split("\n").length > DESCRIPTION_PREVIEW_LINES;
+
+
+  // The listing box's pieces, placed per layout: with photos, the description sits under them (left column)
+  // and Apply under the map (right column); without photos, everything is one column.
+  const descriptionSection = listingDescription ? (
+              <section className={descriptionIsLong && !showFullDescription ? "listing-description folded" : "listing-description"}>
+                <span className="step-code">DESCRIPTION</span>
+                <small>
+                  {showTranslation && translationReady
+                    ? "Translated automatically from German. It can make mistakes, so check the original for anything important."
+                    : `In the landlord’s own words${selectedApartment.language && selectedApartment.language !== "English" ? `, in ${selectedApartment.language}` : ""}.`}
+                </small>
+                {selectedApartment.language === "German" && (
+                  <button aria-pressed={showTranslation} className="translate-button" disabled={translatingDescription} onClick={toggleTranslation} type="button">
+                    {translatingDescription ? "Translating…" : showTranslation ? "Show the original (German)" : "Translate into English"}
+                  </button>
+                )}
+                {descriptionError && <small className="contact-error" role="status">{descriptionError}</small>}
+                <p className="description-text" id="listing-description-text">{listingDescription}</p>
+                {descriptionIsLong && (
+                  <button aria-controls="listing-description-text" aria-expanded={showFullDescription} className="map-link" onClick={() => setShowFullDescription((open) => !open)} type="button">
+                    {showFullDescription ? "Show less" : "Show the whole description"}
+                  </button>
+                )}
+              </section>
+              ) : null;
+  const applySection = (
+    selectedApartment.source === "studentlodge" ? (
+              // studentlodge rooms are booked on their own website, without an application e-mail.
+              <div className="listing-apply">
+                <p><span className="step-code">LIKE THIS HOME?</span><small>studentlodge rooms are booked directly on their website. No application e-mail is needed.</small></p>
+                {selectedApartment.url && !listingGone ? (
+                  <a className="apply-button" href={selectedApartment.url} rel="noreferrer" target="_blank">
+                    <Icon name="home" size={20} /><span>Book on studentlodge</span><span aria-hidden="true">↗</span>
+                  </a>
+                ) : (
+                  <button className="apply-button" disabled type="button"><Icon name="home" size={20} /><span>Book on studentlodge</span></button>
+                )}
+              </div>
+            ) : (
+              <div className="listing-apply">
+                <p><span className="step-code">LIKE THIS HOME?</span><small>Flatty drafts your application e-mail. Edit it, then copy it and send it on {sourceLabel(selectedApartment)}.</small></p>
+                <button className={applying ? "apply-button active" : "apply-button"} disabled={listingGone} onClick={startApplication} type="button">
+                  <Icon name="mail" size={20} /><span>Apply</span><Icon name="arrow" size={18} />
+                </button>
+              </div>
+            )
+  );
 
   // The student edits the version they see; the other one no longer says the same.
   const editEmail = (text: string) => {
@@ -854,7 +1125,7 @@ export default function App() {
           {gone
             ? <span className="reply-badge unlikely">No longer online</span>
             : <span className={`reply-badge ${apartment.replyLevel}`}>Reply {apartment.replyLabel.toLowerCase()}</span>}
-          <span className={`risk-badge ${riskLevel(apartment.risk).tone}`}>{apartment.risk}% risk</span>
+          <span className={`risk-badge ${riskLevel(apartment.risk).tone}`}>{apartment.risk}% scam risk</span>
           <button
             aria-label={liked ? `Remove ${apartment.title} from your saved homes` : `Save ${apartment.title}`} aria-pressed={liked}
             className={heartClass(apartment, "save-button")} onClick={() => toggleSave(apartment)} title={liked ? "Saved" : "Save"} type="button"
@@ -874,6 +1145,8 @@ export default function App() {
   };
 
   // Nothing is drawn until we know whether someone is logged in, so the welcome page doesn't flash by.
+  // Saved homes for the Saved tab's map (a hook, so above the early return below).
+  const savedListings = useMemo(() => saved.map((item) => item.listing), [saved]);
   if (!session) return <div className="app-shell" />;
 
   // Phones: the main action stays in the top bar, the other links sit behind "Menu".
@@ -881,6 +1154,13 @@ export default function App() {
   const closeMenu = () => setMenuOpen(false);
 
   // The search map: inside the opened filters on smaller screens, next to the results on wide ones.
+  // The Saved tab's map on wide screens: the saved homes only, no search area.
+  const savedMap = () => (
+    <MapRadius
+      area={null} centre={{ name: campus.short, lat: campus.lat, lng: campus.lng }} colorFor={replyColor} listings={savedListings}
+      onAreaChange={() => undefined} onSelect={checkApartment} pickArea={false} radiusKm={filters.radiusKm}
+    />
+  );
   const searchMap = () => (
     <MapRadius
       area={filters.areaLat !== null && filters.areaLng !== null ? { lat: filters.areaLat, lng: filters.areaLng } : null}
@@ -918,13 +1198,16 @@ export default function App() {
             </button>
             <div className="topbar-menu" id="topbar-menu" onClick={closeMenu}>
               {(screen === "browse" || screen === "result") && (
-                <button className="topbar-link menu-about" onClick={openAbout} type="button">How it works</button>
+                <button className="topbar-link menu-about" onClick={() => openAbout()} type="button">How it works</button>
               )}
               {screen !== "about" && !tester && (account
                 ? <button className="topbar-link" onClick={signOut} type="button">Log out</button>
                 : <button className="topbar-link" onClick={() => setAuthBox({ mode: "login" })} type="button">Log in</button>)}
               {/* Online test: forget the developer password (or the tester code) on this device. */}
-              {session.siteGate && <a className="topbar-link" href="/__gate/logout">{tester ? "End test session" : "Lock site"}</a>}
+              {session.siteGate && (
+                // The next participant in this tab must not see this one's search or contact details.
+                <a className="topbar-link" href="/__gate/logout" onClick={() => { storeSearch(null); storeContact(null); }}>{tester ? "End test session" : "Lock site"}</a>
+              )}
             </div>
           </nav>
           {menuOpen && <button aria-label="Close menu" className="menu-backdrop" onClick={closeMenu} tabIndex={-1} type="button" />}
@@ -954,7 +1237,7 @@ export default function App() {
                   {!tester && (account
                     ? <button className="login-trigger" onClick={signOut} type="button">Log out</button>
                     : <button className="login-trigger" onClick={() => setAuthBox({ mode: "login" })} type="button">Log in</button>)}
-                  <button className="info-trigger" onClick={openAbout} type="button">
+                  <button className="info-trigger" onClick={() => openAbout()} type="button">
                     How it works
                   </button>
                 </div>
@@ -971,7 +1254,7 @@ export default function App() {
 
       {screen === "about" && (
         <HowItWorks
-          ctaLabel={onboarded && !(session.private && !account && !tester) ? "Back to your search" : "Start matching"} levelOnly={levelOnly} onStart={leaveAbout}
+          ctaLabel={onboarded && !(session.private && !account && !tester) ? "Back to your search" : "Start matching"} focus={aboutFocus} levelOnly={levelOnly} onStart={leaveAbout}
         />
       )}
 
@@ -1005,11 +1288,13 @@ export default function App() {
                   <option value="">Other languages…</option>
                   {OTHER_LANGUAGES.filter((language) => !languages.includes(language)).map((language) => <option key={language}>{language}</option>)}
                 </select>
+                <span className="input-note">Flatty uses this for your reply chance, for example when a listing is written in a language you don’t speak.</span>
               </div>
               <div className="question">
                 <div className="label-row"><label>Maximum monthly rent</label><strong>{budgetChosen ? `CHF ${budget.toLocaleString("de-CH")}` : "Move the slider"}</strong></div>
                 <input className="range-input" min={BUDGET_MIN} max={BUDGET_MAX} step="50" style={{ "--fill": `${pricePercent(budget)}%` } as React.CSSProperties} type="range" value={budget} onChange={(event) => { setBudget(Number(event.target.value)); setBudgetChosen(true); }} />
                 <div className="range-labels"><span>CHF 400</span><span>CHF 3,500</span></div>
+                <span className="input-note">Per month, including charges (Nebenkosten).</span>
               </div>
             </section>
           )}
@@ -1099,6 +1384,7 @@ export default function App() {
                   <button className={hasGuarantor === "yes" ? "binary-choice active" : "binary-choice"} onClick={() => setHasGuarantor("yes")} type="button">Yes</button>
                   <button className={hasGuarantor === "no" ? "binary-choice active" : "binary-choice"} onClick={() => setHasGuarantor("no")} type="button">No</button>
                 </div>
+                <span className="input-note">A guarantor (Bürge) signs to pay your rent if you can’t. Answer “Yes” only if they live in Switzerland: one abroad doesn’t count here.</span>
               </div>
               <div className="question support-question">
                 <label>Can someone attend accommodation viewings for you?</label>
@@ -1106,6 +1392,7 @@ export default function App() {
                   <button className={hasViewingPerson === "yes" ? "binary-choice active" : "binary-choice"} onClick={() => setHasViewingPerson("yes")} type="button">Yes</button>
                   <button className={hasViewingPerson === "no" ? "binary-choice active" : "binary-choice"} onClick={() => setHasViewingPerson("no")} type="button">No</button>
                 </div>
+                <span className="input-note">Someone in or near Bern who can go and see a flat for you when you can’t come yourself.</span>
               </div>
             </section>
           )}
@@ -1116,10 +1403,11 @@ export default function App() {
               <p>Tell us which local essentials you already have.</p>
               <div className="setup-checks">
                 {[
-                  ["Swiss phone number", hasSwissNumber, setHasSwissNumber],
-                  ["Swiss bank account", hasSwissBank, setHasSwissBank],
-                  ["Residence permit", hasResidencePermit, setHasResidencePermit],
-                ].map(([label, value, setter]) => (
+                  ["Swiss phone number", hasSwissNumber, setHasSwissNumber, ""],
+                  ["Swiss bank account", hasSwissBank, setHasSwissBank, ""],
+                  // Students often register with the municipality weeks before the permit itself arrives.
+                  ["Residence permit", hasResidencePermit, setHasResidencePermit, "Answer “Yes” once you have the permit itself (for example L or B), not just after registering with your municipality."],
+                ].map(([label, value, setter, note]) => (
                   <div className="question support-question setup-check" key={label as string}>
                     <label>{`Do you have a ${label as string}?`}</label>
                     <div className="binary-row">
@@ -1138,6 +1426,7 @@ export default function App() {
                         No
                       </button>
                     </div>
+                    {note && <span className="input-note">{note as string}</span>}
                   </div>
                 ))}
               </div>
@@ -1147,9 +1436,9 @@ export default function App() {
           {step === 6 && (
             <section className="step-content">
               <h1>What are you looking for?</h1>
-              <p>Choose your preferred apartment type and when you need it.</p>
+              <p>Choose the type of home you want and when you need it.</p>
               <div className="apartment-types">
-                {APARTMENT_TYPES.map(([type, note]) => (
+                {APARTMENT_TYPES.map(([type, label, note]) => (
                   <button
                     className={apartmentTypes.includes(type) ? "type-card active" : "type-card"}
                     key={type}
@@ -1157,7 +1446,7 @@ export default function App() {
                     type="button"
                   >
                     <span className="type-icon"><Icon name="home" size={20} /></span>
-                    <span><strong>{type}</strong><small>{note}</small></span>
+                    <span><strong>{label}</strong><small>{note}</small></span>
                     <span className="pixel-check">{apartmentTypes.includes(type) && <Icon name="check" size={13} />}</span>
                   </button>
                 ))}
@@ -1189,11 +1478,20 @@ export default function App() {
                 </div>
                 <span className="input-note">Leave “Until” empty for an open-ended stay. You can change the dates later under Filters.</span>
               </div>
+              <div className="question consent">
+                <label className="filter-check">
+                  <input checked={consent} onChange={(event) => setConsent(event.target.checked)} type="checkbox" />
+                  <span>I agree that Flatty uses my answers to find listings for me, estimate my reply chances and write my application e-mails.</span>
+                </label>
+                <button aria-controls="data-notice" aria-expanded={showDataNotice} className="map-link" onClick={() => setShowDataNotice((open) => !open)} type="button">
+                  {showDataNotice ? "Hide how Flatty uses your data" : "How Flatty uses your data"}
+                </button>
+              </div>
             </section>
           )}
 
           <div className="onboarding-actions">
-            {step > 1 ? <button className="back-button" onClick={() => setStep(step - 1)} type="button"><Icon name="back" size={17} /> Back</button> : <span />}
+            {step > 1 ? <button className="back-button" onClick={previousStep} type="button"><Icon name="back" size={17} /> Back</button> : <span />}
             <button
               aria-describedby={stepMissing.length ? "step-missing" : undefined}
               className="primary-button" disabled={stepMissing.length > 0}
@@ -1205,26 +1503,38 @@ export default function App() {
           {stepMissing.length > 0 && <p className="step-missing" id="step-missing">Still needed: {stepMissing.join(", ")}.</p>}
           <p className="setup-privacy">
             <span>PRIVATE BY DEFAULT</span>
-            We only use your data to adapt application details and offer better findings.
+            Your answers are used only for your search and your application e-mails.{" "}
+            {/* The last step has this link next to the consent tick. */}
+            {step !== 6 && (
+              <button aria-controls="data-notice" aria-expanded={showDataNotice} className="map-link" onClick={() => setShowDataNotice((open) => !open)} type="button">
+                {showDataNotice ? "Hide details" : "How Flatty uses your data"}
+              </button>
+            )}
           </p>
+          {showDataNotice && (
+            <div className="setup-data" id="data-notice">
+              <DataNotice />
+            </div>
+          )}
         </main>
       )}
 
       {screen === "browse" && (
-        <main className={splitView && activeTab === "search" ? "browse-page wide" : "browse-page"}>
+        <main className={splitView ? "browse-page wide" : "browse-page"}>
           <div className="browse-heading">
             <div><span className="step-code">YOUR SEARCH</span><h1>Find your flat.</h1></div>
             <div className="pixel-pin" aria-hidden="true" />
           </div>
           <div className="tabs">
             <button className={activeTab === "search" ? "active" : ""} onClick={() => setActiveTab("search")} type="button"><Icon name="search" size={17} /> Search apartments</button>
-            <button className={activeTab === "link" ? "active" : ""} onClick={() => setActiveTab("link")} type="button"><Icon name="link" size={17} /> Paste a link</button>
             <button className={activeTab === "saved" ? "active" : ""} onClick={() => setActiveTab("saved")} type="button">
               <Icon name="heart" size={17} /> Saved{saved.length > 0 && <span className="tab-count">{saved.length}</span>}
             </button>
           </div>
 
           {activeTab === "saved" ? (
+            // Wide screens: the list with a map of the saved homes, like the search.
+            <div className={splitView && (account || tester) && saved.length > 0 ? "browse-split" : "browse-single"}>
             <section className="listings saved-list">
               {!account && !tester ? (
                 <div className="link-panel">
@@ -1252,10 +1562,14 @@ export default function App() {
                 </>
               )}
             </section>
-          ) : activeTab === "search" ? (
+            {splitView && (account || tester) && saved.length > 0 && (
+              <aside aria-label="Map of your saved homes" className="browse-map">{savedMap()}</aside>
+            )}
+            </div>
+          ) : (
             <div className={splitView ? "browse-split" : "browse-single"}>
             <section className="listings">
-              <div className={showMainFilters ? "filter-box open" : "filter-box"}>
+              <div className={showMainFilters ? "filter-box open" : "filter-box"} ref={filterBox}>
                 <div className="filter-box-head">
                   <button aria-controls="main-filters" aria-expanded={showMainFilters} className="filter-box-toggle" onClick={toggleMainFilters} type="button">
                     <span className="filter-box-title">Filters</span>
@@ -1268,7 +1582,7 @@ export default function App() {
                     </span>
                   </button>
                   {hasAnyFilter(filters) && (
-                    <button className="reset-filters" onClick={() => setFilters(emptyFilters)} type="button">Reset filters</button>
+                    <button className="reset-filters" onClick={() => setFilters({ ...emptyFilters, availableBy: filters.availableBy, neededUntil: filters.neededUntil })} type="button">Reset filters</button>
                   )}
                 </div>
                 {showMainFilters && (<>
@@ -1384,6 +1698,10 @@ export default function App() {
                       <input checked={filters.withPhotos} onChange={(event) => updateFilters({ withPhotos: event.target.checked })} type="checkbox" />
                       <span>With photos only</span>
                     </label>
+                    <label className="filter-check">
+                      <input checked={filters.womenOnly} onChange={(event) => updateFilters({ womenOnly: event.target.checked })} type="checkbox" />
+                      <span>Women-only homes</span>
+                    </label>
                     {liveData && enabledSources.length > 0 && (
                       <div className="filter-group">
                         <span>Websites</span>
@@ -1455,39 +1773,13 @@ export default function App() {
             </section>
             {splitView && <aside aria-label="Map of the results" className="browse-map">{searchMap()}</aside>}
             </div>
-          ) : (
-            <section className="link-panel">
-              <span className="big-link-icon"><Icon name="link" size={28} /></span>
-              <h2>Paste an apartment link</h2>
-              <p>Flatfox, Uni Bern and studentlodge links are checked directly. For sites that don’t allow automated reading, paste the listing text.</p>
-              <div className="link-input">
-                <input value={link} onChange={(event) => setLink(event.target.value)} placeholder="https://..." />
-                <button onClick={() => checkPastedListing({ url: link })} disabled={!link.trim() || checkingLink} type="button">
-                  {checkingLink ? "Checking…" : "Check listing"} <Icon name="arrow" size={17} />
-                </button>
-              </div>
-              {linkProblem && <p className="link-error">{linkProblem.message}</p>}
-              {linkProblem?.askForText && (
-                <div className="paste-text">
-                  <textarea
-                    onChange={(event) => setPastedText(event.target.value)}
-                    placeholder="Paste the title, rent, size and description of the listing here"
-                    rows={7}
-                    value={pastedText}
-                  />
-                  <button className="primary-button" disabled={!pastedText.trim() || checkingLink} onClick={() => checkPastedListing({ text: pastedText })} type="button">
-                    Check text <Icon name="arrow" size={17} />
-                  </button>
-                </div>
-              )}
-            </section>
           )}
         </main>
       )}
 
       {screen === "result" && (
         <main className={splitView ? "result-page wide" : "result-page"}>
-          <button className="back-link" onClick={() => setScreen("browse")} type="button"><Icon name="back" size={17} /> {activeTab === "saved" ? "Back to saved homes" : "Back to results"}</button>
+          <button className="back-link" onClick={backToResults} type="button"><Icon name="back" size={17} /> {activeTab === "saved" ? "Back to saved homes" : "Back to results"}</button>
           {listingStatus.checking && <p className="online-status checking">Checking that this listing is still online…</p>}
           {listingGone && (
             <p className="online-status gone">
@@ -1523,6 +1815,7 @@ export default function App() {
           <div className="result-main">
           <section className={selectedApartment.images.length ? "listing-details with-photos" : "listing-details"}>
             {selectedApartment.images.length > 0 && (
+              <div className="listing-col listing-col-main">
               <div className="gallery">
                 <a href={selectedApartment.images[photoIndex]?.full} rel="noreferrer" target="_blank">
                   <img alt={`Photo ${photoIndex + 1} of ${selectedApartment.title}`} className="gallery-main" referrerPolicy="no-referrer" src={selectedApartment.images[photoIndex]?.thumb} />
@@ -1537,11 +1830,14 @@ export default function App() {
                   </div>
                 )}
               </div>
+              {descriptionSection}
+              </div>
             )}
+            <div className="listing-col listing-col-side">
             <div className="detail-facts">
               <span className="step-code">LISTING DETAILS</span>
               <dl>
-                <div><dt>Area</dt><dd>{selectedApartment.area}</dd></div>
+                <div><dt>{selectedApartment.address?.includes(",") ? "Address" : "Area"}</dt><dd>{placeLine(selectedApartment)}</dd></div>
                 <div><dt>Rent</dt><dd>{selectedApartment.rent} / month{selectedApartment.rentNet && selectedApartment.rentCharges ? ` (${formatChf(selectedApartment.rentNet)} + ${formatChf(selectedApartment.rentCharges)} charges)` : ""}</dd></div>
                 <div><dt>Type</dt><dd>{KIND_DESCRIPTIONS[selectedApartment.kind] ?? selectedApartment.kind}</dd></div>
                 {selectedApartment.rooms && selectedApartment.kind !== "Room" ? <div><dt>Rooms</dt><dd>{selectedApartment.rooms}</dd></div> : null}
@@ -1552,86 +1848,95 @@ export default function App() {
                 ) : null}
                 <div><dt>Rental</dt><dd>{selectedApartment.isTemporary ? "Temporary / sublet" : "Long-term"}</dd></div>
                 {selectedApartment.yearBuilt ? <div><dt>Built</dt><dd>{selectedApartment.yearBuilt}</dd></div> : null}
-                <div>
-                  <dt>Website</dt>
-                  <dd>
-                    {selectedApartment.url ? (
-                      <a className="detail-link" href={selectedApartment.url} rel="noreferrer" target="_blank">
-                        View the original listing on {selectedApartment.sourceName === "Pasted listing" ? "the website" : selectedApartment.sourceName} ↗
-                      </a>
-                    ) : selectedApartment.sourceName}
-                  </dd>
-                </div>
+                {/* Who the home is for, if the listing says (the AI's wishes or the "Ich suche eine Mitbewohnerin" rule). */}
+                {selectedApartment.genderWish ? (
+                  <div className="detail-gender">
+                    <dt>For</dt>
+                    <dd>{selectedApartment.genderWish.gender === "female" ? "Women" : "Men"} {selectedApartment.genderWish.strength === "required" ? "only" : "preferred"}</dd>
+                  </div>
+                ) : null}
                 {selectedApartment.published ? <div><dt>Listed</dt><dd>{formatDate(selectedApartment.published)}</dd></div> : null}
               </dl>
               {selectedApartment.features.length > 0 && (
                 <div className="mini-tags detail-features">{selectedApartment.features.map((feature) => <span key={feature}>{feature}</span>)}</div>
               )}
+              {/* Where it is (user tests T11, T12). Only Flatfox gives coordinates; the others give the area. */}
+              {selectedApartment.lat != null && selectedApartment.lng != null && (
+                <div className="listing-location">
+                  <span className="step-code">LOCATION</span>
+                  <ListingMap
+                    approximate={selectedApartment.source !== "flatfox"}
+                    campus={{ name: campus.short, lat: campus.lat, lng: campus.lng }}
+                    home={{ lat: selectedApartment.lat, lng: selectedApartment.lng }}
+                    key={selectedApartment.id}
+                  />
+                  <small className="filter-hint">
+                    {selectedApartment.source === "flatfox"
+                      ? "As given on Flatfox. Some landlords show only an approximate spot. The dark dot is where you study."
+                      : `${sourceLabel(selectedApartment) === "the website" ? "The listing" : sourceLabel(selectedApartment)} gives only the area, so the circle shows ${selectedApartment.area}, not the address. The dark dot is where you study.`}
+                  </small>
+                </div>
+              )}
             </div>
-            {/* Apply: across the bottom of the listing box, the button in its bottom-right corner. */}
-            {selectedApartment.source === "studentlodge" ? (
-              // studentlodge rooms are booked on their own website, without an application e-mail.
-              <div className="listing-apply">
-                <p><span className="step-code">LIKE THIS HOME?</span><small>studentlodge rooms are booked directly on their website. No application e-mail is needed.</small></p>
-                {selectedApartment.url && !listingGone ? (
-                  <a className="apply-button" href={selectedApartment.url} rel="noreferrer" target="_blank">
-                    <Icon name="home" size={20} /><span>Book on studentlodge</span><span aria-hidden="true">↗</span>
-                  </a>
-                ) : (
-                  <button className="apply-button" disabled type="button"><Icon name="home" size={20} /><span>Book on studentlodge</span></button>
-                )}
-              </div>
-            ) : (
-              <div className="listing-apply">
-                <p><span className="step-code">LIKE THIS HOME?</span><small>Flatty drafts your application e-mail. Edit it, then copy it and send it on {sourceLabel(selectedApartment)}.</small></p>
-                <button className={applying ? "apply-button active" : "apply-button"} disabled={listingGone} onClick={startApplication} type="button">
-                  <Icon name="mail" size={20} /><span>Apply</span><Icon name="arrow" size={18} />
-                </button>
-              </div>
-            )}
-            {/* The e-mail draft opens inside the listing box, under Apply. */}
+            {!selectedApartment.images.length && descriptionSection}
+            {applySection}
+            </div>
+            {/* The original listing: always the last row of the listing box. */}
+            <p className="listing-source">
+              <span className="step-code">SOURCE</span>
+              {selectedApartment.url ? (
+                <a className="detail-link" href={selectedApartment.url} rel="noreferrer" target="_blank">
+                  View the original listing on {sourceLabel(selectedApartment)} ↗
+                </a>
+              ) : <span>{selectedApartment.sourceName}</span>}
+            </p>
+            {/* The e-mail draft opens inside the listing box, below everything else. */}
             {applying && (
               <section className="generated-card email-card" ref={emailCard}>
                 <div className="generated-head">
                   <span className="step-code">EMAIL DRAFT</span>
                   <div className="generated-tools">
-                    <div aria-label="Language of the e-mail" className="language-switch" role="group">
-                      {EMAIL_LANGUAGES.map(([language, label]) => (
-                        <button aria-pressed={emailLanguage === language} className={emailLanguage === language ? "active" : ""} key={language} onClick={() => { setEmailLanguage(language); setEmailCopied(false); }} type="button">
-                          {label}{staleLanguage === language && <span className="stale-dot" title="Doesn't include your latest changes yet"> •</span>}
-                        </button>
-                      ))}
-                    </div>
-                    <button className="copy-button" disabled={!emailDraft || translating} onClick={copyEmail} type="button">{emailCopied ? "Copied" : "Copy"}</button>
                     <button aria-label="Close the e-mail draft" className="close-draft" onClick={closeApplication} type="button"><Icon name="close" size={16} /></button>
                   </div>
                 </div>
 
-                {/* Age: asked before the draft is written if the profile has none (saved in the profile). */}
+                {/* Before the draft is written: the move-in date if the search has none (it is always in the
+                    e-mail, expert E01), and the age if the profile has none (optional). */}
                 {ageStep && (
                   <div className="contact-ask">
                     <span className="step-code">BEFORE FLATTY WRITES</span>
-                    <p>How old are you? Landlords like to know who is applying, so it goes into the first lines of your e-mail.</p>
+                    <p>
+                      {needDate && "When can you move in? Landlords count this strongly, so it's always in your e-mail. "}
+                      {askAge && "How old are you? Landlords like to know who is applying, so it goes into the first lines of your e-mail."}
+                    </p>
                     <div className="age-row">
-                      <label className="filter-field">
-                        <span>Age</span>
-                        <input
-                          autoFocus inputMode="numeric" maxLength={2} placeholder="e.g. 23" value={ageInput}
-                          onChange={(event) => setAgeInput(event.target.value.replace(/\D/g, "").slice(0, 2))}
-                          onKeyDown={(event) => event.key === "Enter" && answerAge(false)}
-                        />
-                      </label>
-                      <button className="primary-button" disabled={!validAge(ageInput)} onClick={() => answerAge(false)} type="button">Write my e-mail</button>
-                      <button className="login-trigger" onClick={() => answerAge(true)} type="button">Skip</button>
+                      {needDate && (
+                        <label className="filter-field">
+                          <span>Move-in date</span>
+                          <input autoFocus min={new Date().toISOString().slice(0, 10)} onChange={(event) => setDateInput(event.target.value)} type="date" value={dateInput} />
+                        </label>
+                      )}
+                      {askAge && (
+                        <label className="filter-field">
+                          <span>Age</span>
+                          <input
+                            autoFocus={!needDate} inputMode="numeric" maxLength={2} placeholder="e.g. 23" value={ageInput}
+                            onChange={(event) => setAgeInput(event.target.value.replace(/\D/g, "").slice(0, 2))}
+                            onKeyDown={(event) => event.key === "Enter" && answerAge(false)}
+                          />
+                        </label>
+                      )}
+                      <button className="primary-button" disabled={(needDate && !dateInput) || (askAge && !validAge(ageInput))} onClick={() => answerAge(false)} type="button">Write my e-mail</button>
+                      {askAge && <button className="login-trigger" disabled={needDate && !dateInput} onClick={() => answerAge(true)} type="button">{needDate ? "Skip the age" : "Skip"}</button>}
                     </div>
-                    <small className="filter-hint">Saved in your profile, so Flatty asks only once. You can change it in Edit profile.</small>
+                    <small className="filter-hint">
+                      {needDate && "The date is saved in your search (you can change it under Filters). "}
+                      {askAge && "Your age is saved in your profile, so Flatty asks only once. You can change it in Edit profile."}
+                    </small>
                   </div>
                 )}
 
                 {/* Contact details: asked while the draft is being written; never sent to the server or the AI. */}
-                {contactStep === "flatfox" && (
-                  <p className="contact-line">Flatfox adds your phone number and e-mail when you apply there, so they’re not in this e-mail.</p>
-                )}
                 {contactStep === "ask" && (
                   <div className="contact-ask">
                     <span className="step-code">YOUR CONTACT DETAILS</span>
@@ -1682,12 +1987,12 @@ export default function App() {
                   </div>
                   <div className="chips">
                     {([
-                      ["stay", filters.neededUntil ? "My dates" : filters.availableBy ? "Move-in date and a long stay" : "Long-term stay"],
                       ["nonSmoker", "Non-smoker"],
                       ["noPets", "No pets"],
                       ["working", "I have a job"],
                       ["inPerson", "Can come to the viewing in person"],
-                      ["flatshare", "Lived in a shared flat before"],
+                      // Only for a room in a shared flat, not for a studio or a whole flat.
+                      ...(selectedApartment.kind === "Room" ? [["flatshare", "Lived in a shared flat before"]] : []),
                       ...(hasGuarantor === "yes" ? [["guarantor", "Guarantor if needed"]] : []),
                     ] as [TipKey, string][]).map(([tip, label]) => {
                       const active = tips.includes(tip);
@@ -1712,11 +2017,29 @@ export default function App() {
                       })}
                     </div>
                   </div>
-                  <small className="filter-hint">
-                    A sentence about yourself (and your age) go into the next draft.{" "}
-                    <button className="map-link" onClick={() => setShowPreferences(true)} type="button">Add them in Edit profile</button>
-                  </small>
                 </div>
+
+                {/* Which version to send, right above the draft (user test T12 missed the German version). */}
+                {!ageStep && (
+                  <div className="email-language">
+                    <div aria-label="Language of the e-mail" className="language-switch" role="group">
+                      {EMAIL_LANGUAGES.map(([language, label]) => (
+                        <button aria-pressed={emailLanguage === language} className={emailLanguage === language ? "active" : ""} key={language} onClick={() => { setEmailLanguage(language); setEmailCopied(false); }} type="button">
+                          {label}
+                          {selectedApartment.language === language && <span className="language-tag">landlord’s language</span>}
+                          {staleLanguage === language && <span className="stale-dot" title="Doesn't include your latest changes yet"> •</span>}
+                        </button>
+                      ))}
+                    </div>
+                    <small>
+                      {selectedApartment.language === "German"
+                        ? "The listing is in German, so send the German version. The English one shows you what it says."
+                        : selectedApartment.language === "English"
+                          ? "The listing is in English, so send the English version."
+                          : "Both versions say the same. Send the one the landlord is more likely to read."}
+                    </small>
+                  </div>
+                )}
 
                 {ageStep ? null : !emailDraft ? (
                   <p>Writing with the local AI model…</p>
@@ -1747,10 +2070,7 @@ export default function App() {
                 )}
                 {emailNotice && <small className="email-notice" role="status">{emailNotice}</small>}
                 <small className="email-hint">
-                  You can change anything in the draft: add, remove or rewrite.{" "}
-                  {selectedApartment.language === "German"
-                    ? "This listing is written in German, so send the German version. The English one shows you what it says."
-                    : "Both versions say the same. Send the one in the landlord’s language."}
+                  <strong>You can change anything in the draft: add, remove or rewrite.</strong>
                   {!fullName.trim() && " Add your name under “Edit profile” to sign the e-mail."}
                 </small>
                 {emailDraft && (
@@ -1762,7 +2082,6 @@ export default function App() {
                     ) : (
                       <button className="send-button" disabled={translating} onClick={copyEmail} type="button">{emailCopied ? "Copied" : "Copy the e-mail"}</button>
                     )}
-                    <small>{selectedApartment.url ? `The ${emailLanguage} version is copied. Paste it into the message field on the listing page.` : "Paste it into your message to the landlord."}</small>
                   </div>
                 )}
                 {emailDraft && (
@@ -1770,7 +2089,7 @@ export default function App() {
                     {emailDraft.edited ? "Edited by you"
                       : emailDraft.engine === "template" ? "Written from a template (local AI model not running)"
                       : emailDraft.engine === "template-check" ? "Written from a template (the AI’s draft left out some of your details)"
-                      : `Written by Flatty’s own AI model (${emailDraft.engine}), not a cloud service`}
+                      : `Written by the AI model ${emailDraft.engine}`}
                   </small>
                 )}
               </section>
@@ -1856,27 +2175,32 @@ export default function App() {
               ) : (
                 <p className="fit-empty">Nothing in this listing or your profile raises or lowers your reply chance.</p>
               )}
-              <p className="fit-empty">{WEIGHTS_NOTE}</p>
+              <p className="fit-empty">
+                {WEIGHTS_NOTE}{" "}
+                {/* User tests T09 and T11 wanted to know what is measured and how. */}
+                <button className="map-link" onClick={() => openAbout("reply")} type="button">How Flatty estimates this</button>
+              </p>
             </div>}
           </section>
 
           <section className={`risk-panel ${riskLevel(selectedApartment.risk).tone}`}>
             <div className="risk-score">
-              <span>AI RISK SCORE</span>
+              <span>SCAM RISK</span>
               <strong>{selectedApartment.risk}<small>%</small></strong>
             </div>
             <div className="risk-explanation">
               <span className="risk-status">{riskLevel(selectedApartment.risk).label}</span>
               <h2>
+                {/* Low risk is worded carefully: a low score is not proof (user test T11 found 1% "too sure"). */}
                 {selectedApartment.risk < 25
-                  ? selectedApartment.riskFlags.length ? "Looks fine, with minor points to check." : "No major warning signals found."
+                  ? selectedApartment.riskFlags.length ? "No strong warning signs, but a few points to check." : "No warning signs found."
                   : selectedApartment.risk < 55
                     ? "A few details need a closer look."
                     : "This listing shows several warning signals."}
               </h2>
               <p>
                 {selectedApartment.risk < 25
-                  ? "The listing looks consistent, but always verify the landlord and never pay before viewing."
+                  ? "Flatty can’t confirm that a listing is real. See the flat, or have someone see it for you, before you pay anything or send documents."
                   : selectedApartment.risk < 55
                     ? "Ask for more photos and the exact address, and visit before you send documents or money."
                     : "Proceed carefully. Do not transfer money or share sensitive documents until the listing and landlord are verified."}
@@ -1895,15 +2219,19 @@ export default function App() {
                   </div>
                 )}
               </div>
-              {selectedApartment.riskText !== null && selectedApartment.riskText !== undefined && (
-                <p className="risk-text-note">
-                  {(selectedApartment.riskTextEvidence ?? 1) < 0.5
-                    ? "AI text analysis: too little text to judge, so Flatty assumes the average risk for the text part."
-                    : `AI text analysis: ${selectedApartment.riskText}% scam-like wording. The other points above are added on top.`}
-                </p>
-              )}
+              {/* Check it yourself (user test T11: "a link to the company or its reviews"; expert E01 on first e-mails). */}
+              <div className="risk-check">
+                {selectedApartment.agency && selectedApartment.source !== "studentlodge" ? (
+                  <a className="detail-link" href={`https://www.google.com/search?q=${encodeURIComponent(`${selectedApartment.agency} Bewertungen`)}`} rel="noopener noreferrer" target="_blank">
+                    Look up reviews of {selectedApartment.agency} <span aria-hidden="true">↗</span>
+                  </a>
+                ) : selectedApartment.isPrivate ? (
+                  <p>Listed by a private person, so there’s no company to look up. Meet them in person before you pay anything.</p>
+                ) : null}
+                <p>A real landlord doesn’t ask for your bank details or health insurance number in a first e-mail.</p>
+              </div>
             </div>
-            <div className="risk-meter" aria-label={`${selectedApartment.risk}% risk`}>
+            <div className="risk-meter" aria-label={`${selectedApartment.risk}% scam risk`}>
               <span style={{ width: `${selectedApartment.risk}%` }} />
             </div>
           </section>

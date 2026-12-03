@@ -22,7 +22,13 @@ python3 -m venv .venv
 
 # Optional, for e-mail drafting: a local LLM through Ollama (https://ollama.com)
 ollama pull qwen3:8b
+
+# Optional, for "Translate into English" on listing descriptions: a dedicated translation model
+.venv/bin/pip install -r requirements-translation.txt   # ctranslate2 and sentencepiece, about 60 MB
+.venv/bin/python -m app.translate_local install         # downloads the model into models/translate-de_en (about 160 MB, git-ignored)
 ```
+
+Descriptions are translated by Argos Translate's German-English model (`app/translate_local.py`), run directly with CTranslate2: line by line, so paragraphs and lists keep their shape, with Swiss words put into standard German first ("Znacht", "Velo", "3er WG") and lines already in English left alone. It takes a few seconds. Without it, the local LLM translates instead, and an answer that is still German is rejected rather than shown. The online copy in `~/flatty-online` needs the same two commands to use it.
 
 ## Run
 
@@ -30,7 +36,7 @@ ollama pull qwen3:8b
 cd backend
 .venv/bin/python -m app.scraper.run      # collect listings from all enabled sources (about 2.5 min)
 .venv/bin/python -m app.scraper.run --source unibe   # or a single source
-.venv/bin/python -m app.ml.train         # train the risk model and re-score all listings
+.venv/bin/python -m app.ml.train         # fit the weights from rated listings (once there are enough) and re-score all listings
 .venv/bin/uvicorn app.main:app --port 8000 --reload
 ```
 
@@ -150,9 +156,9 @@ Then ask them to open **Feedback** and fill it in.
 |---|---|---|
 | GET | `/api/health` | Listing count, last scraper run, model versions, whether the LLM is available |
 | GET | `/api/sources` | Every source with its robots.txt and terms assessment, and the number of stored listings |
-| POST | `/api/match` | `{profile, filters, sort, offset, limit}` → `{total, listings, sourceCounts}`. Each listing has `replyLevel` (`likely`/`unlikely`), `replyLabel`, risk %, `reasons` (what affects the reply likelihood, each with a `share`: its percentage of the weights of all facts that apply, adding up to 100, which the app doesn't show; `tone` `yes` raises the chance, `warn` lowers it, shown as + or −), `notes` (how it compares with the student's preferences), `wishes` (who the landlord is looking for: `title`, `quote`, `strength`, `fit` `yes`/`no`/`unknown`; `null` until the LLM has read the listing), warning signs, photos, features and details |
+| POST | `/api/match` | `{profile, filters, sort, offset, limit}` → `{total, listings, sourceCounts}`. Each listing has `replyLevel` (`likely`/`unlikely`), `replyLabel`, risk %, `reasons` (what affects the reply likelihood, each with a `share`: its percentage of the weights of all facts that apply, adding up to 100, which the app doesn't show; `tone` `yes` raises the chance, `warn` lowers it, shown as + or −), `notes` (how it compares with the student's preferences), `wishes` (who the landlord is looking for: `title`, `quote`, `strength`, `fit` `yes`/`no`/`unknown`; `null` until the LLM has read the listing), warning signs, photos, features and details, `description` (the landlord's text, up to 6,000 characters, for Flatfox and Uni Bern only; empty otherwise), `agency` (the company that lists it; `null` for private landlords), `isPrivate` (listed by a private person), `address` (Flatfox only: a street address or just postcode and town) and `genderWish` (`{gender, strength}` if the listing asks for a woman or a man, else `null`). The filter `womenOnly` keeps only homes that ask for a woman |
 | POST | `/api/check-link` | `{profile, url}` or `{profile, text}` → one scored listing. Returns 451 for sites whose terms forbid automated reading |
-| POST | `/api/generate` | `{kind: "email" \| "summary" \| "title", listing, profile, language?}` → text from the local LLM, or from a template/glossary if Ollama isn't running. For e-mails, `language` is `"English"` or `"German"` (default: German if the listing is in German, otherwise English); the app asks for both. `parts: "core"` (e-mails; the web app): only the greeting, the paragraph about the student and the closing. The web app adds the fixed sentences itself (`src/emailParts.ts`: hobbies and having lived in a shared flat, dates, permit and bank account, the other "Raise your chance" tips, contact details, viewing, thanks). If the AI's opening leaves out the name, age or country, it is written again once, then taken from a template (`engine: "template-check"`), so the local AI never sees a phone number or e-mail. Default `"full"`: the whole e-mail (Chrome extension, `experiments/`) |
+| POST | `/api/generate` | `{kind: "email" \| "summary" \| "title", listing, profile, language?}` → text from the local LLM, or from a template/glossary if Ollama isn't running. For e-mails, `language` is `"English"` or `"German"` (default: German if the listing is in German, otherwise English); the app asks for both. `parts: "core"` (e-mails; the web app): only the greeting, the paragraph about the student and the closing. The web app adds the fixed sentences itself (`src/emailParts.ts`: hobbies and having lived in a shared flat (rooms in a shared flat only), the dates (always; the draft asks for a move-in date if the search has none; no long stay for a temporary listing), the other "Raise your chance" tips, contact details, viewing, and a last line offering any documents the landlord needs, ending with ":)" or an emoji when the listing itself uses one: `listingSmiley`). It names no permit or bank account. The practical facts are written as one flowing paragraph with fixed wording in both languages: short facts are joined in pairs ("I also don't smoke, and if I can't make it myself, someone I trust can come to the viewing for me."), the dates and the guarantor stay sentences of their own; a chip change swaps the paragraph, or, once the student has edited it, only the sentences that can still be found. The sentence about the listing is Flatty's own: its type and area (`listing_phrase`, e.g. "Ihre 3.5-Zimmer-Wohnung in der Länggasse"), never the title; the AI writes only the sentences about the student, and sentences that repeat the listing, add feelings or wishes, or say something twice are dropped. If the AI's opening leaves out the name, age or country, it is written again once, then taken from a template (`engine: "template-check"`), so the local AI never sees a phone number or e-mail. Default `"full"`: the whole e-mail (Chrome extension, `experiments/`) |
 | POST | `/api/translate-email` | `{text, source, target, listing?}` → `{text, engine, language}`: the e-mail the student edited, translated into the other language (`"English"`/`"German"`) by the local LLM ("Update translation" in the app). Flatty's fixed greeting, viewing sentence and closing are kept where the student left them unchanged. 503 `ai_offline` if Ollama isn't running |
 | POST | `/api/translate-title` | `{title}` → `{title, originalTitle, engine}` (translates German listing title to English) |
 | GET | `/api/listings/{id}/check` | Is this listing still online at its source? One request, cached for an hour |
@@ -183,24 +189,22 @@ Without `priceMax`, listings more than 15 % over the student's budget are hidden
 
 ## The models
 
-**Risk score** (`app/ml/models.py`, `app/ml/features.py`). There are two parts, added in log-odds:
+**Risk score** (`app/scoring.py`, `app/ml/models.py`, `app/ml/features.py`). Two parts, both fixed rules, added in log-odds:
 
 ```
 logit(risk) = logit(text part) + sum of listing-signal weights
 ```
 
-1. **Text part (AI model, trained by `app/ml/train.py`).** Logistic regression on:
-   - character n-gram TF-IDF of the listing text (handles German, French, Italian and English without translation);
-   - red-flag phrases (`app/text.py`): deposit before viewing, no viewing or owner abroad, contact off the platform, risky payment channels, time pressure.
+1. **Red-flag phrases** (`[[risk.red_flags]]` and their weights in `[risk.text_fallback]`, [rules.toml](rules.toml); found by `app/text.py`): deposit before viewing, no viewing or owner abroad, contact off the platform, risky payment channels, time pressure. With little text (under 300 characters and no red-flag phrase), the text part is blended towards the base rate (6 %), so a missing description doesn't count as proof that a listing is safe.
 
-   With little text (under 300 characters and no red-flag phrase), the model's verdict is blended towards the base rate (6 %). A missing description therefore no longer counts as proof that a listing is safe.
+   Until December 2026 a small trained text model (character n-grams and logistic regression, `RiskModel`, trained by `app/ml/train.py`) gave this part. It is no longer used: it changed the band of only 1 of 813 listings, it was trained on mostly hand-written scam examples with no expert labels, and it judged writing style without saying why. `train.py` still writes it, for experiments only.
 2. **Listing signals** (`[risk.signals]` in [rules.toml](rules.toml)). Transparent evidence outside the text:
 
    | Signal | Effect on log-odds |
    |---|---|
    | Rent under 50 % / 50–65 % of similar listings | +1.2 / +0.6 |
    | No description / short description / detailed description | +0.9 / +0.4 / −0.2 |
-   | No photos / one photo / five or more photos (Flatfox only) | +0.7 / +0.5 / −0.3 |
+   | No photos / one photo / six or more photos (Flatfox only) | +0.7 / +0.5 / −0.3 |
    | No street address (Flatfox only) | +0.3 |
    | Private landlord / agency / known non-profit provider | +0.2 / −0.7 / −2.0 |
    | Same text as a private listing in another town or at another price | +1.0 |
@@ -214,7 +218,7 @@ Training data, in order of trust:
 2. `app/ml/seed_data.py`: hand-written bootstrap examples of known Swiss scam patterns.
 3. Scraped listings, weakly labelled "real", but **only complete ones**: at least 250 characters of description, at least 3 photos on Flatfox, no red-flag phrase, and not cheap for the market. Otherwise the model would learn that empty, cheap listings are normal.
 
-> ⚠️ The current model is a **bootstrap**. Its cross-validation (AUC 1.0) is measured on hand-written examples and is far too optimistic. Treat its scores as indicative until the expert-rated corpus from the interviews replaces the seed data. Flatty only warns and never hides a listing.
+> The risk score is an informed estimate, not a verdict: its weights are an expert prior, not learned from rated listings. Flatty only warns and never hides a listing.
 
 **Quality score / reply likelihood.** No reply data exists yet, so the team's assumptions (revised after the first interviews, 2026-11-25) set the weights:
 - private landlord, mentions students, temporary stay, free in the period the student needs (asked in the setup): more replies;
@@ -243,7 +247,7 @@ The type filter and the notes on each listing both use these rules. Market price
 Ollama has to be running (`ollama serve`, or open the Ollama app); `/api/health` shows `llm.available`. For the team testing at the same time, Ollama runs 4 requests in parallel and keeps the model loaded (`OLLAMA_NUM_PARALLEL=4`, `OLLAMA_KEEP_ALIVE=24h`; `start-online.sh` sets both and restarts the Ollama app if needed). The background jobs wait while anyone is waiting for an e-mail, a summary, a translation or a pasted listing (`llm.for_a_person`). Measured on an M5 with 16 GB: an e-mail, a summary and three title translations requested at the same moment by three people all finished within 8 s, each close to its time alone. Without it, e-mails and summaries come from templates and titles from the glossary.
 
 - **E-mails** are written in English and in German, in the first person, from the profile facts only, and always end with the fixed closing and the student's name (`llm.sign`).
-- **Landlord wishes** (`app/wishes.py`): many listings say who they want: "Schweizerdeutsch als Muttersprache", "Mitbewohnerin gesucht (18-28)", "ideal für Berufstätige", "Nichtraucher vorausgesetzt". Keyword rules can't tell these from sentences about the current flatmates ("Ich spreche Italienisch, Schweizerdeutsch verstehe ich teilweise"), so the LLM reads them, following `[ai.wishes]` in [rules.toml](rules.toml), with guards: only sentences that mention one of the topics are sent (a listing without one costs no LLM call); each wish must point to its sentence, and that sentence must be about the topic (a language must be named, an age range written out); and the model confirms each wish once more with a yes/no question about that sentence alone. Language and occupation wishes change the reply likelihood and appear in `reasons` with the listing's own words. Gender, age and smoking aren't in the profile, so they are shown (`wishes` on each listing, `fit: unknown`) but not scored. Results are stored per listing (`wishes`, `wishes_version`) and read again when the text changes or `version` in `[ai.wishes]` is bumped. Pasted listings are read straight away. `/api/health` shows `wishesPending`.
+- **Landlord wishes** (`app/wishes.py`): many listings say who they want: "Schweizerdeutsch als Muttersprache", "Mitbewohnerin gesucht (18-28)", "ideal für Berufstätige", "Nichtraucher vorausgesetzt". Keyword rules can't tell these from sentences about the current flatmates ("Ich spreche Italienisch, Schweizerdeutsch verstehe ich teilweise"), so the LLM reads them, following `[ai.wishes]` in [rules.toml](rules.toml), with guards: only sentences that mention one of the topics are sent (a listing without one costs no LLM call); each wish must point to its sentence, and that sentence must be about the topic (a language must be named, an age range written out); and the model confirms each wish once more with a yes/no question about that sentence alone. Language and occupation wishes change the reply likelihood and appear in `reasons` with the listing's own words. Gender, age and smoking aren't in the profile, so they are shown (`wishes` on each listing, `fit: unknown`) but not scored. The small model misses a plain "Ich suche eine Mitbewohnerin" (it finds "(weiblich)" or "nur Frauen"), so when it found no gender wish, a fixed rule (`[ai.wishes.gender_rule]`, `wishes.rule_gender`) adds one for a sentence that asks for someone only in the female form and doesn't also welcome anyone ("oder einen Mitbewohner", "Mitbewohner/in", "MitbewohnerIn"); it is applied when listings are shown, so listings read earlier get it too. Results are stored per listing (`wishes`, `wishes_version`) and read again when the text changes or `version` in `[ai.wishes]` is bumped. Pasted listings are read straight away. `/api/health` shows `wishesPending`.
 - **Titles**: a search never waits for the LLM. Lists show the stored translation (`title_en`) or, until there is one, the instant glossary translation. `app/llm_worker.py` translates the remaining titles one at a time in the background (after the wishes) and stores them, so this is done once per listing.
 
 ## Folders
