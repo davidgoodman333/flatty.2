@@ -30,5 +30,7 @@ The master workbook is [completed/Flatty_Interviews.xlsx](completed/Flatty_Inter
 
 Anonymised transcripts, one file per interview or user test: `transcripts/students/`, `transcripts/experts/` and `transcripts/user-testing/`.
 
+- [transcripts/students/Flatty_Transcript_S01.txt](transcripts/students/Flatty_Transcript_S01.txt) (student S01)
 - [transcripts/students/Flatty_Transcript_S06.txt](transcripts/students/Flatty_Transcript_S06.txt) (student S06)
+- [transcripts/students/Flatty_Transcript_S07.txt](transcripts/students/Flatty_Transcript_S07.txt) (student S07)
 - [transcripts/user-testing/Flatty_Transcript_T12.txt](transcripts/user-testing/Flatty_Transcript_T12.txt) (user test T12, same call as S06)
