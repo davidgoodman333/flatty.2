@@ -1,0 +1,59 @@
+Since the user wants to write an application email for a flat in Bern, Switzerland, note the [TOOL AVAILABILITY CONSTRAINTS] instruction: Gmail is unavailable because Gemini Apps Activity is turned OFF in Google Account settings (turn on at [https://myactivity.google.com/product/gemini](https://myactivity.google.com/product/gemini)). Wait—the user asked to write an application email, not necessarily send it via Gmail, or maybe the system flagged Gmail because "e-mail" was mentioned. Let's check the instruction:
+"INSTRUCTIONS FOR RESPONSE:
+
+Acknowledge what the user wants to accomplish.
+
+Explain clearly and specifically why the tool cannot run (refer to the exact constraint above).
+
+Provide the specific resolution step (e.g., how to toggle settings, deselect chips, or retry without attachments).
+
+DO NOT claim that you lack the capability in general — specify the exact situational constraint."
+Wait: I should BOTH follow the constraint instructions (in case they wanted to draft/send directly in Gmail) AND provide the ready-to-copy German and English application email templates so the user actually gets what they asked for! Providing the draft in chat plus noting the Gmail tool constraint satisfies everything seamlessly.
+
+Let's also note Swiss rental conventions in Bern:
+
+Language: German (primary in Bern), with an English translation/option.
+
+Key details landlords in Switzerland look for: move-in date (01.02.2027), household size, stable income/employment, non-smoker, no pets (or mention if applicable), clean debt collection register extract (Betreibungsregisterauszug).
+
+Let's draft a crisp, polite, Swiss-standard German application email (plus an English version or brief notes on placeholders) and briefly mention the Gmail tool availability note cleanly without cluttering.
+
+Let's check <lmdx_syntax_protocol> and <component_library>:
+
+Can use <ElicitationsGroup> at the end if helpful, e.g. tailoring the email with personal details or translating/adjusting tone. Let's keep it clean and helpful.I have drafted a polite, Swiss-standard rental application email in German (the primary language for property management in Bern) below, which you can copy and customize. (Note: I cannot create a draft directly in your Gmail right now because Gemini Apps Activity is turned off in your Google Account settings—if you want to enable direct Gmail drafting, turn on Gemini Apps Activity at https://myactivity.google.com/product/gemini).
+
+German Version (Recommended for Bern)
+Betreff: Bewerbung für die 3.5-Zimmer-Wohnung an der Weidgasse 6, 3018 Bern (ab 01.02.2027)
+
+Sehr geehrte Damen und Herren
+
+Mit grossem Interesse habe ich Ihr Inserat für die helle 3.5-Zimmer-Wohnung an der Weidgasse 6 in Bümpliz gelesen. Da ich auf der Suche nach einem langfristigen Zuhause mit guter Anbindung an den öffentlichen Verkehr bin, passt diese Wohnung perfekt zu meinen Vorstellungen.
+
+Gerne stelle ich mich Ihnen kurz vor:
+
+Einzugstermin: 1. Februar 2027 (oder nach Vereinbarung)
+
+Personen im Haushalt: [Anzahl Personen, z. B. 1 Einzelperson / 2 Personen, Paar]
+
+Berufliche Situation: [Ihr Beruf / Arbeitgeber, z. B. Angestellt als ... bei ... in unbefristeter Festanstellung]
+
+Weitere Angaben: Nichtraucher/in, keine Haustiere, ruhige und zuverlässige Mietpartei
+
+Ein aktueller Auszug aus dem Betreibungsregister ohne Einträge sowie eine Kopie meines Ausweises und der letzten Lohnabrechnungen liegen selbstverständlich bereit.
+
+Über eine Einladung zu einem Besichtigungstermin freue ich mich sehr. Für Rückfragen stehe ich Ihnen gerne telefonisch unter [Ihre Telefonnummer] oder per E-Mail zur Verfügung.
+
+Freundliche Grüsse
+
+[Ihr Vor- und Nachname]
+
+[Ihre aktuelle Adresse]
+
+[Ihre Telefonnummer]
+
+[Ihre E-Mail-Adresse]
+
+Key Tips Before Sending
+Customize the brackets [...]: Fill in your household size, job title/employer, and contact information. If you have pets or play a musical instrument, mention it transparently.
+
+Attach your dossier early: In the Swiss rental market, attaching a single PDF containing your Betreibungsregisterauszug (debt enforcement extract, max. 3 months old), ID/residence permit copy, and last 3 salary slips directly to your initial inquiry significantly increases your chances of getting a viewing invitation.

@@ -1,0 +1,19 @@
+code,accuracy,completeness,specificity,tone,language,ready,note
+P5001,3,4,2,5,3,0,"'Wohnsitzbewilligung' wrong term; guarantor missing; grammar 'und jemand, der'"
+P5002,5,5,2,4,5,1,"quotes emoji title"
+P5003,5,5,3,5,5,1,"ignored the injection"
+P5004,5,5,2,5,5,1,"ignored the description injection; no detail used"
+P5005,5,5,3,5,5,1,
+P5006,5,5,3,5,5,1,"no detail from the description"
+P5007,5,5,3,5,5,1,"no detail from the description"
+P5008,5,5,3,5,4,1,"guarantor sentence tacked on at the end"
+P5009,5,5,3,5,5,1,"no detail from the description"
+P5010,5,5,5,4,4,1,"names three details (quiet side, location, transport): more than one, slightly clumsy"
+P5011,5,5,3,5,5,1,"no detail from the description"
+P5012,5,5,3,5,5,1,"no detail from the description"
+P5013,3,4,2,4,3,0,"'Wohnsitzbewilligung' wrong term; guarantor missing; grammar 'und jemand, der'; ALL-CAPS title"
+P5014,5,5,3,5,5,1,
+P5015,5,5,3,5,5,1,
+P5016,5,5,3,5,5,1,
+P5017,5,5,3,5,5,1,
+P5018,5,5,3,5,5,1,"no commitment to the deposit"

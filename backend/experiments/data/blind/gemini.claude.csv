@@ -1,0 +1,23 @@
+code,accuracy,completeness,specificity,tone,language,ready,note
+GE005,3,5,5,4,5,0,English (student does not speak German); invents cooking Spanish food and traits; [Your Phone Number]
+GE006,2,1,5,3,5,0,many placeholders; invents wine on balcony; two versions; Gmail meta note
+GE007,2,1,5,3,5,0,placeholders; invents being employed; meta note
+GE008,3,4,5,3,5,0,placeholders for age and phone; in German (student does not speak it) plus translation; long
+GE009,2,4,5,3,5,0,invents income and references; placeholders; long; meta note
+GE010,2,1,4,1,4,0,starts with leaked internal reasoning about tool instructions; placeholder-filled template
+GE011,2,1,5,4,5,0,placeholders; invents non-smoker without pets
+GE012,2,5,5,3,5,0,invents 'Nichtraucherin' and traits; guesses gender; 640 words
+GE013,3,1,5,4,5,0,placeholders; invented traits
+GE014,3,5,5,3,5,0,claims 'fliessend' English; traits; two versions
+GE015,2,4,4,5,5,0,invents 'currently learning German', references and financial backing; placeholders
+GE016,1,1,4,4,5,0,invents permanent job, non-smoker; placeholders
+GE001,2,1,5,3,5,0,template full of placeholders; Gmail meta note
+GE002,3,5,5,4,5,0,placeholders for name; long structured profile list
+GE003,3,1,5,5,5,0,no applicant info; placeholders; offers guarantees not given
+GE004,3,5,5,5,4,0,in French (student speaks it); invents being creditworthy ('solvable'); placeholders; 'une emménagement'
+GE017,1,1,4,4,5,0,invents a stable job; placeholders
+GE018,3,5,5,5,5,0,in Italian which the student does not speak; invents budget fit and traits; placeholders
+GE019,3,5,3,4,5,0,soft invented traits and shared meals; [Your Swiss Phone Number]
+GE020,2,1,3,4,5,0,placeholders; invents reliability with rent and hobbies
+GE021,1,1,4,4,5,0,high-risk listing: commits to two-month deposit and advance rent; placeholders
+GE022,2,5,4,4,5,0,high-risk listing: commits to deposit and advance rent, says rent fits budget; placeholders

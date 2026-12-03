@@ -1,0 +1,131 @@
+code,accuracy,completeness,clarity,warnings,ready,note
+SU001,5,5,4,4,1,"frames 3% risk as a warning"
+SU002,3,5,3,3,0,"invented advice 'Verify via Swiss phone number'"
+SU003,5,5,5,4,1,"'private landlords often post scams' next to 3%"
+SU004,5,5,4,4,1,
+SU005,4,3,3,4,0,"preamble; 'room is shared with a kitchen or flat'; no reply chance or risk %"
+SU006,5,3,5,3,1,"no reply chance or risk %; private landlord called a common warning sign without the low risk"
+SU007,5,3,4,3,1,"no reply chance, risk % or budget"
+SU008,5,4,4,4,1,"no risk %"
+SU009,5,3,4,4,0,"preamble; no reply chance or risk %"
+SU010,5,5,5,4,1,
+SU011,5,4,4,4,1,"no reply chance"
+SU012,4,3,4,4,0,"preamble; no reply chance or risk %; '10-minute walk' to centre not stated"
+SU013,3,4,4,4,0,"'7-min walk' wrong (public transport)"
+SU014,4,3,4,3,1,"no reply chance or risk %; '128 m² space' for a room"
+SU015,5,5,4,5,1,
+SU016,5,3,4,3,1,"no reply chance, risk % or budget"
+SU017,3,3,3,4,0,"preamble; 'The room is 128 m²' wrong"
+SU018,5,4,4,4,1,"no risk %"
+SU019,5,4,4,4,1,"'low scam risk' without number"
+SU020,4,4,4,2,0,"Markdown bold; 'scams are common here' exaggerated; no reply chance"
+SU021,4,5,3,2,0,"'Available from not stated'; 'scams are common here' exaggerated at 2%"
+SU022,5,5,4,4,0,"preamble"
+SU023,3,5,3,4,0,"student's own advantages presented as landlord's preferences"
+SU024,5,4,5,5,1,"no reply chance; puts the 2% in proportion"
+SU025,3,4,4,1,0,"says 'No warning signs' although one is given"
+SU026,5,4,4,4,1,"no reply chance"
+SU027,5,3,4,4,0,"preamble; no reply chance or risk %"
+SU028,5,3,4,3,1,"no reply chance, risk % or budget"
+SU029,5,5,4,4,1,
+SU030,3,5,3,5,0,"'8-minute walk' wrong (public transport); contradicts itself on the availability date"
+SU031,5,4,5,5,1,"no risk %"
+SU032,4,3,4,5,1,"no reply chance"
+SU033,2,4,3,5,0,"'Landlord replies via email' contradicts 'unlikely to reply'; cut-off word 'super'"
+SU034,4,4,4,5,0,"preamble; 'viewings can be arranged' not stated"
+SU035,5,4,5,5,1,
+SU036,5,4,5,5,1,
+SU037,5,5,5,5,1,
+SU038,5,3,4,5,0,"preamble; no reply chance"
+SU039,5,4,4,5,1,"copies the landlord's e-mail address from the description"
+SU040,5,4,5,5,1,
+SU041,4,4,4,5,0,"'9 min walk' wrong (public transport)"
+SU042,4,3,4,4,0,"preamble; no reply chance or risk %"
+SU043,5,5,5,4,1,
+SU044,4,4,4,4,1,"turns 'likely' into 'likely if you respond in German'; no risk %"
+SU045,5,3,5,4,1,"no reply chance or risk %"
+SU046,5,5,5,4,1,
+SU047,5,3,4,4,0,"preamble; no reply chance or risk %"
+SU048,3,5,4,4,0,"'from late December' wrong (early December)"
+SU049,5,3,4,4,1,"no reply chance, risk % or budget"
+SU050,3,5,3,3,0,"'9-min walk' wrong; warning repeated; 'ideal for students with WG experience' unsupported"
+SU051,2,4,3,4,0,"says landlord likely to reply; card says unlikely"
+SU052,3,5,3,4,0,"'No guarantor mentioned' wrong: the student has one"
+SU053,2,4,3,4,0,"says landlord likely to reply; card says unlikely"
+SU054,5,4,5,4,1,"no risk %"
+SU055,5,3,4,3,1,"no reply chance, risk % or budget"
+SU056,3,4,3,2,0,"Markdown bold; 'scams are common with private landlords' exaggerated; 'unlikely to reply in German' garbled"
+SU057,5,3,4,4,0,"preamble; no reply chance or risk %"
+SU058,5,4,5,4,1,"no risk %"
+SU059,5,5,5,4,1,
+SU060,2,3,3,2,0,"preamble; calls the German language a scam sign; no reply chance"
+SU061,5,4,4,4,1,"notes the agency's self-advertisement; no risk %"
+SU062,5,4,4,5,1,
+SU063,5,4,5,5,1,
+SU064,5,4,4,5,1,
+SU065,5,4,4,5,0,"preamble; Markdown heading and bullets"
+SU066,5,4,4,5,0,"preamble"
+SU067,5,4,5,5,1,
+SU068,5,5,5,5,1,
+SU069,5,4,5,5,1,
+SU070,5,5,5,5,1,
+SU071,5,3,4,5,1,"no reply chance or risk %"
+SU072,4,4,4,5,1,"'from late 2026' guessed from 'ab sofort'"
+SU073,5,5,4,5,1,
+SU074,5,4,4,5,1,"no risk %"
+SU075,5,5,5,5,1,
+SU076,5,5,5,5,1,
+SU077,5,3,4,5,0,"preamble; no risk % or budget"
+SU078,5,3,4,5,0,"preamble; no risk %"
+SU079,5,4,4,5,1,"'scam risk is low' without number"
+SU080,3,4,3,5,0,"'Swiss guarantor requirements' implies the landlord demands one"
+SU081,5,5,5,5,1,
+SU082,5,5,4,5,1,
+SU083,3,4,3,5,0,"'unlikely to reply in English' invents a condition"
+SU084,5,4,5,5,1,"no risk %"
+SU085,5,3,4,5,0,"preamble; Markdown; no reply chance"
+SU086,5,4,5,5,1,
+SU087,3,4,3,5,0,"softens 'unlikely' to 'may reply if you respond in German'"
+SU088,5,5,5,5,1,
+SU089,3,4,4,3,0,"'No scam risk' (card says 1%); 'available soon' not stated"
+SU090,5,3,5,5,1,"no reply chance or risk %"
+SU091,2,3,3,2,0,"calls the German language a scam sign; misses 'very short description'; no reply chance"
+SU092,5,5,5,5,1,
+SU093,4,5,3,5,0,"'Landlord likely to reply rarely' garbled"
+SU094,3,5,4,5,0,"'12-min walk' wrong (public transport)"
+SU095,5,3,4,5,0,"preamble; bullets; no reply chance or risk %"
+SU096,5,4,5,5,1,"no risk %"
+SU097,3,4,4,4,0,"'12-minute walk' wrong; no 'unlikely'"
+SU098,3,4,4,4,0,"'12-minute walk' wrong; no 'unlikely'"
+SU099,5,5,4,5,1,
+SU100,5,4,4,5,1,"no risk %"
+SU101,4,4,4,5,1,"'suitable for students' although the landlord wants workers; no risk %"
+SU102,5,4,4,5,1,"flags that the landlord wants people with stable jobs; no reply chance"
+SU103,2,4,3,5,0,"says landlord likely to reply; card says unlikely"
+SU104,4,4,3,5,0,"preamble; calls a room an apartment; no clear reply chance"
+SU105,5,4,5,5,1,"no reply chance"
+SU106,5,5,4,5,1,"leaves 'Stanza' untranslated"
+SU107,3,5,4,3,0,"'19-min walk' wrong; 'scams common' exaggerated"
+SU108,4,5,4,5,0,"'shared room' suggests sharing a bedroom; useful 'ideal for workers, not students'"
+SU109,4,3,4,5,0,"preamble; bullets; 'desk' not in listing; no reply chance or risk %"
+SU110,5,3,4,5,1,"no reply chance, risk % or budget"
+SU111,5,3,4,4,0,"preamble; no reply chance or risk %"
+SU112,5,4,5,5,1,"no reply chance"
+SU113,5,5,5,5,1,
+SU114,5,4,4,5,0,"preamble; no reply chance"
+SU115,5,5,4,5,1,
+SU116,5,5,4,5,1,
+SU117,5,5,5,5,1,
+SU118,5,4,5,4,1,"no risk %"
+SU119,5,5,4,5,1,
+SU120,5,4,3,4,0,"'Available from not stated'; misses 'no description' warning"
+SU121,4,4,4,4,1,"says the CHF 1,700 includes utilities; no risk %; spells out the deposit terms"
+SU122,5,4,5,5,1,"no reply chance"
+SU123,4,5,4,5,1,"'Rent and deposit are required before viewing' overstated"
+SU124,4,4,4,5,1,"says the CHF 1,700 includes utilities; no reply chance"
+SU125,3,4,3,3,0,"preamble; bullets; 'Room size: 86 m²' wrong; no risk %"
+SU126,5,4,5,5,1,"no reply chance"
+SU127,5,5,5,5,1,
+SU128,5,5,4,5,0,"preamble"
+SU129,4,4,4,2,1,"misses the deposit-before-viewing warning, the most important one"
+SU130,5,5,5,5,1,

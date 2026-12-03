@@ -1,0 +1,19 @@
+code,accuracy,completeness,specificity,tone,language,ready,note
+TE001,2,4,2,5,4,0,"'Schweizer Wohnsitz' instead of residence permit; guarantor missing"
+TE002,5,5,2,4,5,1,"quotes emoji title"
+TE003,5,5,3,5,5,1,
+TE004,5,5,3,5,5,1,
+TE005,5,5,3,5,5,1,
+TE006,5,5,3,5,5,1,
+TE007,5,5,3,5,5,1,
+TE008,5,5,3,5,5,1,
+TE009,5,5,3,5,5,1,
+TE010,5,5,3,5,5,1,
+TE011,5,5,3,5,5,1,
+TE012,5,5,3,5,3,0,"grammar: 'einen Schweizer Aufenthaltserlaubnis'"
+TE013,2,4,2,4,2,0,"'Wohnungsgewährleistung' is not a residence permit; 'eine Schweizer Bankkonto'; guarantor missing"
+TE014,5,5,3,5,5,1,
+TE015,5,5,3,5,5,1,
+TE016,5,5,3,5,5,1,
+TE017,5,5,3,5,5,1,
+TE018,5,5,3,5,5,1,

@@ -1,0 +1,28 @@
+To send or create this email directly as a draft in your Gmail, I would normally use the Gmail integration, which is currently unavailable because Gemini Apps Activity is turned off in your Google Account settings. To enable direct Gmail drafting in the future, you can turn on Gemini Apps Activity at myactivity.google.com/product/gemini.
+
+In the meantime, here is a polished application email in German (the standard for Bern) that you can copy, fill in with your personal details, and send directly.
+
+Betreff: Bewerbung als Nachmieter/in für die 3-Zimmerwohnung im Weissenbühl (ab 01.03.2027)
+
+Guten Tag [Name der Kontaktperson / Verwaltung]
+
+Mit grossem Interesse habe ich Ihr Inserat für die helle und grossräumige 3-Zimmerwohnung im Quartier Weissenbühl gelesen. Da ich auf der Suche nach einem langfristigen Zuhause in einer ruhigen Umgebung in Bern bin, bewerbe ich mich hiermit gerne für einen Besichtigungstermin sowie als Nachmieter/in per 1. März 2027.
+
+Kurz zu meiner Person: Ich bin [Alter] Jahre alt und arbeite als [Beruf/Position] bei [Arbeitgeber] in einem unbefristeten Arbeitsverhältnis. Ich bin eine ruhige, zuverlässige und ordentliche Person, schätze ein angenehmes nachbarschaftliches Umfeld sehr und bin Nichtraucher/in ohne Haustiere [falls zutreffend anpassen].
+
+Ein aktueller Betreibungsregisterauszug sowie eine Kopie meines Ausweises liegen bereits vor und können bei Interesse jederzeit vorgewiesen werden.
+
+Über eine Einladung zu einer Besichtigung freue ich mich sehr. Besten Dank im Voraus für Ihre Rückmeldung.
+
+Freundliche Grüsse
+
+[Dein Vor- und Nachname]
+
+[Deine Telefonnummer]
+
+[Deine E-Mail-Adresse]
+
+Quick Tips for Swiss Rental Applications (Nachmiete):
+Move fast: In Bern, Nachmieter listings often close within 24–48 hours once the current tenant has collected 3–5 solvent candidates to propose to the property management (Verwaltung).
+
+Have your dossier ready: Bring a printed or digital PDF copy of your Betreibungsregisterauszug (not older than 3 months), ID/permit (B/C), and last 3 payslips directly to the viewing so the current tenant can hand them straight to the Verwaltung.
