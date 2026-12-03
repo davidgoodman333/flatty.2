@@ -6,9 +6,7 @@ compound words (Altbauwohnung, Gartenwohnung, Traumwohnung, Einfamilienhaus),
 Bernese dialect (Breitsch, Fischermätteli), and real-estate marketing phrases.
 """
 
-import json
 import re
-from pathlib import Path
 
 # Pre-compiled regex patterns for fractions and room numbers
 FRACTIONS = [
@@ -881,74 +879,3 @@ def translate_property_title(title: str) -> str:
     if text:
         text = text[0].upper() + text[1:]
     return text
-
-
-def export_glossary_json(dest_path: Path) -> None:
-    """Exports the hot property words and phrases into a structured, human-readable JSON file."""
-    glossary = {
-        "title": "Swiss Real Estate Property Glossary (German to English)",
-        "description": "Curated hot words, compound terms, abbreviations, and marketing phrases in Swiss property listings.",
-        "abbreviations": {
-            "ZW": "Zimmerwohnung -> Room apartment",
-            "Whg": "Wohnung -> Apartment",
-            "Zi": "Zimmer -> Room",
-            "WG": "Wohngemeinschaft -> Shared flat",
-            "OG": "Obergeschoss -> Floor / Upper floor",
-            "EG": "Erdgeschoss -> Ground floor",
-            "HP": "Hochparterre -> Raised ground floor",
-            "UG": "Untergeschoss -> Basement",
-            "EFH": "Einfamilienhaus -> Detached house",
-            "MFH": "Mehrfamilienhaus -> Apartment building",
-            "NK": "Nebenkosten -> Utility charges",
-            "inkl. NK": "Inklusive Nebenkosten -> Incl. utilities",
-            "exkl. NK": "Exklusive Nebenkosten -> Excl. utilities",
-        },
-        "hot_property_words": {k: v for k, v in HOT_WORDS.items() if len(k) > 2},
-        "compound_apartment_types": {
-            "Altbauwohnung": "Period apartment (pre-war building with high ceilings)",
-            "Neubauwohnung": "New-build modern apartment",
-            "Dachwohnung": "Top-floor / attic apartment",
-            "Gartenwohnung": "Garden apartment with direct ground access",
-            "Attikawohnung": "Penthouse apartment (top terrace level)",
-            "Maisonettewohnung": "Duplex apartment over two floors",
-            "Loftwohnung": "Loft open-plan apartment",
-            "Altstadtwohnung": "Old Town historic apartment",
-            "Einfamilienhaus": "Single-family detached house",
-            "Mädels-WG": "All-female shared flat",
-            "Studenten-WG": "Student shared flat",
-            "Mansardenzimmer": "Attic single room",
-            "Wohntraum": "Dream home",
-            "Wohlfühloase": "Cosy residential oasis",
-        },
-        "marketing_and_tenancy_phrases": {
-            "Nachmieter gesucht": "Replacement tenant wanted",
-            "Mitbewohner gesucht": "Flatmate wanted",
-            "Per sofort / ab sofort": "Available immediately",
-            "Nach Vereinbarung": "By arrangement",
-            "Befristetes Mietverhältnis": "Temporary tenancy",
-            "Zur Untermiete": "For sublet",
-            "Mieten ohne Kaution": "Deposit-free rent",
-            "Erstbezug nach Sanierung": "First occupancy after renovation",
-            "Erstvermietung": "First-time let",
-            "Besichtigungstermin buchen": "Book a viewing appointment",
-            "Hier könnte Ihr Wohntraum in Erfüllung gehen": "Your dream home could come true here",
-            "Wohnen an ruhiger Lage": "Living in a quiet location",
-            "Wohnen im Grünen": "Living surrounded by greenery",
-            "Wohnen an der Aare": "Living by the Aare river",
-        },
-        "amenities_and_features": {
-            "mit Gartensitzplatz": "with garden patio",
-            "mit Dachterrasse": "with roof terrace",
-            "mit Balkon": "with balcony",
-            "mit Wintergarten": "with conservatory",
-            "mit Aussicht / Weitsicht": "with panoramic view",
-            "mit Lift": "with elevator",
-            "mit Waschturm": "with private washing tower",
-            "mit Kachelofen": "with tiled Swedish stove",
-            "lichtdurchflutet": "light-flooded with natural light",
-        },
-        "bern_locations_preserved": sorted(list(BERN_PRESERVED)),
-    }
-    dest_path.parent.mkdir(parents=True, exist_ok=True)
-    with open(dest_path, "w", encoding="utf-8") as f:
-        json.dump(glossary, f, indent=2, ensure_ascii=False)

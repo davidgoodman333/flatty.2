@@ -1,105 +1,41 @@
-# Flatty: AI use cases and current state
+# Flatty: where the prototype uses AI
 
-Flatty helps international students find a flat in Bern. This file lists every place where the prototype uses AI, or is planned to, and how far each one is.
-
-Status as of 13 November 2026. Setup and API details are in [backend/README.md](backend/README.md).
+Flatty helps international students find a flat in Bern. This file lists every place where the prototype uses AI, how each one works and how far it is, with links to the code. The paper describes the design and the evaluation ([paper/flatty-paper.html](paper/flatty-paper.html), sections 4.5–4.6, 5 and 6); setup and API details are in [backend/README.md](backend/README.md).
 
 ## Overview
 
-| # | Use case | What the student sees | How it works today | Language model? | State |
+| # | Use case | What the student sees | How it works | Language model? | State |
 |---|---|---|---|---|---|
-| 1 | Reply likelihood | "Reply likely" or "Reply unlikely" on every listing; the listing page adds the percentage and what each point counts | Hand-set weights | No | Works and is the headline, but nothing is learned from data |
-| 2 | Fraud score | "Risk 27 %" and a list of warning signs | Trained text classifier plus hand-set weights | No | Works, trained on placeholder data only |
+| 1 | Reply likelihood | "Reply likely" or "Reply unlikely" on every listing; the listing page adds the probability and the facts behind it, each marked + or − | Logistic model over 16 yes/no facts with hand-set weights | No (three facts come from use case 6) | Works and is the headline; nothing is learned from data yet |
+| 2 | Fraud score | "Risk 27 %" and a list of warning signs | Trained text classifier plus hand-set listing signals | No | Works, trained mostly on hand-written examples |
 | 3 | Listing title translation | German and French titles in English on every listing, the original underneath on the listing page; in the Chrome extension after each check | Glossary rules at once; a prompt to a local language model replaces them in the background and on request | Yes | Implemented, never evaluated |
-| 4 | Application e-mail | "Apply" in the listing box (not for studentlodge, which is booked on its own site) | A local language model writes the opening; fixed sentences for dates, tips, contact details and the viewing (`src/emailParts.ts`) | Yes | Implemented; rated by one landlord (E01) in its earlier, AI-only form |
+| 4 | Application e-mail | "Apply" in the listing box (not for studentlodge, which is booked on its own site); "Apply" in the Chrome extension | A local language model writes the opening; fixed sentences for dates, tips, contact details and the viewing (`src/emailParts.ts`). The extension asks for the whole e-mail from the same prompt | Yes | Implemented; evaluated in `backend/experiments/` and rated by one landlord (E01) in its earlier, AI-only form |
 | 5 | Listing summary | Removed from the web app on 2 December 2026 (`kind: "summary"` still exists in the API) | One prompt to a local language model | Yes | Not shown any more |
-
-Two things follow from this table:
-
-- Use cases 1 and 2 do not use a language model or any prompt. The course grades a prototype "based on prompt engineering".
-- The only prompts in the project (4 and 5) each exist in a single version. There is no prompt history, no comparison of techniques or models, and no gold standard to compare against.
-
-## Decision: there is no match score
-
-Decided on 13 November 2026 and implemented the same day. Until then the app showed a "match %" that was 60 % preference fit (budget, area, type, commute) and 40 % reply likelihood.
-
-The match score was removed because the preference part only measured how close a listing is to what the student already entered. That is a filter, not a prediction. Reply likelihood is the part that tells the student something new, so it is now the headline number and the default sort order.
-
-What replaced it ([backend/app/matching.py](backend/app/matching.py)):
-
-- Every listing shows a reply likelihood as "likely" or "unlikely", with the facts behind it.
-- Budget, commute, area and type are still reported for each listing, as plain notes under "Compared with your preferences". They are not part of any number.
-
-Known gap: the areas and the type of home chosen during onboarding used to influence the ranking through the match score. They now appear only in the notes and do not change which listings are shown or their order. The type can be set as a filter on the results page; there is no area filter.
+| 6 | Landlord wishes | "Who they're looking for" on the listing page, with the landlord's own words | A local language model reads the sentences about language, gender, age, occupation and smoking | Yes | Implemented |
+| 7 | E-mail translation | "Update translation" after the student edits one language of the e-mail | A local language model rewrites the other language with the student's changes | Yes | Implemented; needs the local model (no template fallback) |
 
 ## 1. Reply likelihood
 
 **Purpose.** Estimate how likely the landlord is to reply to this particular student, so the student can spend effort where it pays off.
 
-**How it works today** ([backend/app/ml/models.py](backend/app/ml/models.py), `QualityModel`; [backend/app/ml/features.py](backend/app/ml/features.py), `quality_features`). The score is built from 12 yes/no facts, each with a weight the team set by hand (`QUALITY_PRIOR`):
+**How it works** ([backend/app/ml/models.py](backend/app/ml/models.py), `QualityModel`; [backend/app/ml/features.py](backend/app/ml/features.py), `quality_features`). A logistic model over 16 yes/no facts about the listing and the student, each with a weight the team set by hand in [backend/rules.toml](backend/rules.toml) (`[reply.factors]`). Three of the facts come from the landlord's wishes (use case 6). Listing cards show only the level ("likely" from 50 %); the listing page adds the probability and every fact that applies, marked + (raises the chance) or − (lowers it). Since 1 December 2026 it no longer shows how much each fact counts. The page says that the weights are Flatty's own assumption.
 
-| About the listing | About the student |
-|---|---|
-| Private landlord | Has a residence permit |
-| Mentions students | Has a Swiss phone number |
-| Shared flat | Has a Swiss bank account |
-| Furnished or temporary | Has a guarantor |
-| Cheap for the market (more competition) | Has someone who can attend viewings |
-| Expensive for the market | |
-| Written in a language the student doesn't speak | |
-
-**What the student sees.**
-
-- **Listing card:** only "Reply likely" or "Reply unlikely". "Likely" means the model's probability is 50 % or more, so a reply is more likely than not.
-- **Listing page:** the same word plus the probability itself (for example "Likely. 62 %"), and the panel "What affects your reply chance". It lists every fact that applies, strongest first, each with a percentage: how much that fact counts, as its share of the weights of all facts that apply. The shares add up to 100 %; a + means the fact raises the chance, a − that it lowers it. Example: "Student-friendly +23 %", "Listing written in German −37 %".
-
-The page ends with a note that the weights are Flatty's own assumption and not yet checked against real replies.
-
-The share says how much a fact counts relative to the others on this listing. It is not the number of percentage points the fact adds to the probability; with a logistic model those depend on the other facts.
-
-How this developed on 13 November 2026, for the paper's development section:
-
-1. A percentage on every card ("62 % reply chance").
-2. Three levels (highly likely, likely, unlikely), with a hover box on each card explaining the facts in words ("Raises your chance a lot").
-3. Two levels on the card. The hover box was dropped as unnecessary, because the listing page shows the same. The words were replaced with the share in percent, and the listing page shows the probability next to the level.
-
-The listing page is ordered: the listing (title, photos, details, comparison with the student's preferences) first, then the reply likelihood, then the fraud score.
-
-These explanations come from the weights directly, not from a language model. A language model could later phrase them for each listing, which would turn this use case into prompt work.
-
-**State.**
-
-- Runs end to end on about 820 real listings. It is the label on every listing card, a section of the listing page and the default sort order. For one test profile (English only, has a guarantor) half of the 577 listings within budget are "likely". For a student with only English and no other profile facts it is about a third; with German, a residence permit and a Swiss phone number it is nine in ten.
-- Nothing is learned. `data/labels/reply_labels.csv` is empty; the training script replaces the hand-set weights only once it has 30 rows with both outcomes.
-- The weights encode the team's assumptions from the pitch. No student or landlord has confirmed them. The app says so on the listing page.
-- The score depends strongly on the student's answers. For an English-speaking student with all five profile facts set to yes, every stored listing is "likely".
-
-**Missing.** Real reply data or expert input to justify the weights, and a decision on whether this becomes a prompt-based assessment.
+**State.** Works on every stored and pasted listing and is the default sort order. Nothing is learned yet: `backend/data/labels/reply_labels.csv` is empty, and `train.py` replaces the hand-set weights only once it has 30 rows with both outcomes. Why the match score was replaced by the reply likelihood: paper, section 5.2.
 
 ## 2. Fraud score
 
 **Purpose.** Warn the student about listings that look like scams. The score never hides a listing.
 
-**How it works today** ([backend/app/ml/models.py](backend/app/ml/models.py), [backend/app/ml/features.py](backend/app/ml/features.py), [backend/app/text.py](backend/app/text.py)). Two parts are added together:
+**How it works** ([backend/app/ml/models.py](backend/app/ml/models.py), [backend/app/ml/features.py](backend/app/ml/features.py), [backend/app/text.py](backend/app/text.py)). Two parts are added together:
 
-1. **Text model.** A logistic regression on character patterns of the listing text plus five red-flag phrase groups: deposit before viewing, no viewing or owner abroad, contact off the platform, risky payment channel, time pressure. The phrase groups are regular expressions in German, French, Italian and English.
-2. **Listing signals.** Hand-set weights (`SIGNAL_WEIGHTS`) for facts outside the text: rent far below similar listings, missing description, few photos, no street address, same text reused elsewhere, agency or known non-profit provider.
+1. **Text model.** A logistic regression on character patterns of the listing text plus red-flag phrase groups (deposit before viewing, no viewing or owner abroad, contact off the platform, risky payment channel, time pressure), in German, French, Italian and English.
+2. **Listing signals.** Hand-set weights in [backend/rules.toml](backend/rules.toml) (`[risk.signals]`) for facts outside the text: rent far below similar listings, missing description, few photos, no street address, the same text reused elsewhere, agency or known non-profit provider.
 
 The app shows which signals raised and which lowered the score.
 
-**State.**
-
-- Runs on every stored listing and on listings the student pastes in.
-- Training data: 448 examples, of which 28 are scams. All 28 scams come from 48 examples the team wrote by hand. The other 400 are scraped listings assumed to be real.
-- Expert-rated listings: 0. `data/labels/risk_labels.csv` is empty.
-- The reported cross-validation result (AUC 1.0) is measured on those hand-written examples and says nothing about real scams.
-- The signal weights are learned from data only once 40 expert-rated listings exist.
-
-**Missing.** Listings rated by people who know Swiss rental scams, and a test of the score against those ratings.
+**State.** Runs on every stored and pasted listing. The scam examples are hand-written (`app/ml/seed_data.py`), and no listings rated by experts exist yet (`backend/data/labels/risk_labels.csv` is empty), so the reported cross-validation (AUC 1.0) says nothing about real scams. The signal weights are learned from data only once 40 expert-rated listings exist.
 
 ## 3. Listing title translation
-
-*Updated on 2 December 2026 from the code. The rest of this file still describes 13 November 2026.*
 
 **Purpose.** Show a German or French listing title in English, so that a student who doesn't read the language can tell what the listing offers. Only the title is translated, not the description.
 
@@ -140,9 +76,9 @@ The listing page shows the English title with "Original German title: …" under
 
 ## 4. Application e-mail
 
-**Purpose.** Draft a short application e-mail to the landlord from the student's profile.
+**Purpose.** Draft a short application e-mail to the landlord from the student's profile, in English and German.
 
-**How it works today** ([backend/app/llm.py](backend/app/llm.py), `POST /api/generate` with `kind: "email"`).
+**How it works** ([backend/app/llm.py](backend/app/llm.py), `POST /api/generate` with `kind: "email"`).
 
 | Setting | Value |
 |---|---|
@@ -152,24 +88,31 @@ The listing page shows the English title with "Original German title: …" under
 | Reasoning mode | off |
 | Technique | One system prompt and one user message, no examples (zero-shot) |
 
-- The system prompt gives a role, a fixed structure for the e-mail, a 130-word limit and a ban on inventing facts, documents or names.
-- The user message contains the listing facts and the applicant facts as a list.
-- The e-mail is written in the listing's language if the student speaks it, otherwise in English. German output is adjusted to Swiss spelling.
-- If Ollama is not running, a fixed template is used. The app shows whether the text came from the model or the template.
+- The web app asks only for the opening (`parts: "core"`: greeting, a paragraph about the applicant, closing) and adds fixed sentences for dates, tips, contact details and the viewing itself ([src/emailParts.ts](src/emailParts.ts)). The Chrome extension and `backend/experiments/` ask for the whole e-mail (`parts: "full"`).
+- Both languages are written; the listing's language is shown first. The student can edit either version (use case 7).
+- If Ollama is not running, a template is used, and the app says so.
 
-**State.**
-
-- Implemented and wired into the app.
-- On the machine where this was checked, Ollama is not installed, so the app currently returns the template there.
-- One prompt version. No other technique, model or setting has been tried, and no output has been compared with an e-mail written by an expert.
+**State.** Implemented in the web app and the extension. The prompt versions and their evaluation against a chatbot baseline are in [backend/experiments/](backend/experiments/) and the paper (sections 4.5, 4.6, 5.3 and 7.2).
 
 ## 5. Listing summary
 
-**Purpose.** Give the key facts of a listing, its reply likelihood and its warning signs in one short English text.
+Removed from the web app on 2 December 2026. `POST /api/generate` with `kind: "summary"` and its prompt (at most 90 words, only the facts given) are still in [backend/app/llm.py](backend/app/llm.py); nothing in the web app or the extension calls it.
 
-**How it works today** ([backend/app/llm.py](backend/app/llm.py), `POST /api/generate` with `kind: "summary"`). Same model and settings as the e-mail. The system prompt limits the text to 90 words and to the facts given. The user message contains the listing facts, both scores, what affects the reply likelihood, how the listing compares with the student's preferences, and the warning signs. The user message was reworded on 13 November 2026, first when the match score was removed and again when the reply likelihood became a level; it now passes the level ("Likely" or "Unlikely") instead of a percentage. The earlier wording is in the git history.
+## 6. Landlord wishes
 
-**State.** Same as the e-mail: implemented, one prompt version, template fallback, never evaluated.
+**Purpose.** Show who the landlord is looking for, and let it count in the reply likelihood.
+
+**How it works** ([backend/app/wishes.py](backend/app/wishes.py), instructions in [backend/rules.toml](backend/rules.toml), `[ai.wishes]`). Only sentences that mention one of the topics (language, gender, age, occupation or students, smoking) go to the local model, so a listing without one costs no call. Each wish must point to its sentence, and the model confirms it once more with a yes/no question about that sentence alone. Language and occupation wishes change the reply likelihood (use case 1); gender, age and smoking are shown but not scored, because they are not in the profile.
+
+**State.** Implemented. Stored listings are read by a background worker ([backend/app/llm_worker.py](backend/app/llm_worker.py)), pasted ones at once.
+
+## 7. E-mail translation
+
+**Purpose.** After the student edits one language of the e-mail, bring the other language up to date with the same changes.
+
+**How it works** ([backend/app/llm.py](backend/app/llm.py), `translate_email`; `POST /api/translate-email`). The local model rewrites the edited e-mail in the other language, keeping the student's changes and the listing's title. Without the local model there is no fallback: the endpoint answers 503 `ai_offline` and the app asks the student to edit the other version by hand.
+
+**State.** Implemented in the web app and the Chrome extension.
 
 ## Not AI, although it may look like it
 
@@ -180,11 +123,6 @@ These parts are fixed rules. They should not be described as AI in the paper or 
 | Language detection | Counts common words per language | [backend/app/text.py](backend/app/text.py) |
 | Type of home (room, studio, apartment, house) | Rules on title, rooms, size and kitchen | [backend/app/kinds.py](backend/app/kinds.py) |
 | Reading a pasted listing | Regular expressions for price, rooms and size | [backend/app/text.py](backend/app/text.py) |
+| Reading a listing page in the Chrome extension | One extractor per site, reading the page's data and elements | [extension/src/extractors/](extension/src/extractors/) |
 | Commute time | Offline estimate from coordinates | [backend/app/geo.py](backend/app/geo.py) |
 | Demo data | Three fixed listings shown when the back-end is not running | [src/api.ts](src/api.ts) |
-
-## Open points for all use cases
-
-- **No user or expert input yet.** No interviews have been held, so there is no collection of real inputs and no gold standard for any use case.
-- **No prompt evaluation.** For use cases 4 and 5 there is nothing to compare outputs against. For 1 and 2 there are no prompts to evaluate.
-- **No record of prompt changes.** The appendix of the final paper must show the prompts and how they evolved; today only the current version in `llm.py` exists.

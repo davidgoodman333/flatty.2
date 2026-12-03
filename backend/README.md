@@ -60,26 +60,23 @@ All requests share one rate limit per site (one request every 2 s) and a robots.
 
 Without any setting, anyone who can reach the server can create an account and the search works without one. That is right for a laptop.
 
-## Hosting a private test
+## Developer password and private test
 
-For a few invited testers, run the whole site from this machine and open it to the internet through a tunnel. The models, the database and the accounts stay here.
+Two settings decide who can use a running back-end. The online test (next section) uses the developer password.
 
-1. Build the front-end once (again after every front-end change): `pnpm build` in the project root, or `npx vite build`. It writes `dist/`. When `dist/` exists, the API serves it, so port 8000 is the whole website.
-2. Create `backend/.env` (git ignores it):
+**Developer password.** One fixed password for the team (`app/site_gate.py`), kept in `backend/site_password.txt`. Git ignores that file, so it never reaches the public GitHub repository; it exists only on the laptop that runs the back-end (`FLATTY_SITE_PASSWORD` overrides it; without either there is no gate). It sits in front of the whole site: every page, API route, file and `/docs` first shows a Flatty password page, and `/api` answers 401 `site_locked`. The right password sets an HttpOnly cookie for 7 days (`FLATTY_GATE_DAYS`); "Lock site" in the header removes it, and changing the password logs everybody out. Wrong passwords cost a second each, and 5 within 15 minutes lock that address out for 15 minutes. All responses carry `X-Robots-Tag: noindex`. It also covers the development preview (Vite forwards `/__gate` to the back-end): the app sends you to the password page when its API calls are locked.
 
-   ```
-   FLATTY_ALLOWED_EMAILS=you@example.com,colleague1@example.com,colleague2@example.com,colleague3@example.com
-   FLATTY_INVITE_CODE=a-long-code-you-make-up
-   FLATTY_CONTACT=team@example.com
-   ```
+**Private test (log-in only).** Create `backend/.env` (git ignores it) and start the back-end with `--env-file .env`:
 
-   The developer password (`app/site_gate.py`) is one fixed password for the team, kept in `backend/site_password.txt`. Git ignores that file, so it never reaches the public GitHub repository; it exists only on the laptop that runs the back-end (`FLATTY_SITE_PASSWORD` overrides it; without either there is no gate). It sits in front of the whole site: every page, API route, file and `/docs` first shows a Flatty password page, and `/api` answers 401 `site_locked`. The right password sets an HttpOnly cookie for 7 days (`FLATTY_GATE_DAYS`); "Lock site" in the header removes it, and changing the password logs everybody out. Wrong passwords cost a second each, and 5 within 15 minutes lock that address out for 15 minutes. All responses carry `X-Robots-Tag: noindex`. It also covers the development preview (Vite forwards `/__gate` to the back-end): the app sends you to the password page when its API calls are locked.
+```
+FLATTY_ALLOWED_EMAILS=you@example.com,colleague1@example.com,colleague2@example.com,colleague3@example.com
+FLATTY_INVITE_CODE=a-long-code-you-make-up
+FLATTY_CONTACT=team@example.com
+```
 
-   The account lines work behind the gate: either of them starts the private test: only these e-mail addresses can create an account, creating one needs the code, and listings, link checks and e-mail drafts all answer 401 without a log-in. Use both. E-mail addresses aren't verified, so the code is what stops a stranger from registering with a colleague's address.
-3. Start it: `cd backend && caffeinate -s .venv/bin/uvicorn app.main:app --port 8000 --env-file .env` (`caffeinate` keeps the Mac awake). Don't add `--reload`.
-4. In a second terminal: `ngrok http 8000`. Send the https address it prints and the invite code to the testers.
+The account lines work behind the gate: either of them starts the private test: only these e-mail addresses can create an account, creating one needs the code, and listings, link checks and e-mail drafts all answer 401 without a log-in. Use both. E-mail addresses aren't verified, so the code is what stops a stranger from registering with a colleague's address.
 
-The site is reachable only while steps 3 and 4 are running. Before hosting on a rented server instead, read "Private test" in [LEGAL.md](LEGAL.md): the Uni Bern source isn't cleared for that.
+When `dist/` exists (`pnpm build` in the project root), the API serves the built front-end too, so port 8000 is the whole website. To put it online, see the next section.
 
 ## Online test through Vercel
 

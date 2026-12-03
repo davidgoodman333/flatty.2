@@ -1,5 +1,6 @@
 {
-  "description": "Easily estimate apartment values with a user-friendly interface designed for renters and buyers, ensuring informed decisions in the housing market.",
+  "title": "Flatty",
+  "description": "Flatty helps international students find a flat in Bern: which landlords are likely to reply, which listings look like scams, and an application e-mail in English and German.",
   "robots": {
     "index": false
   },

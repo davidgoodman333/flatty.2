@@ -1,0 +1,467 @@
+Flatty user test T12: transcript (15:49 to 35:06)
+
+Teams call, 2 December 2026. Interviewer: Bozhidar Chobanov.
+Tester: T12, the same participant as student interview S06 (../students/Flatty_Transcript_S06.txt); the test followed the interview in the same call. Answers: ../../completed/user_testing/Flatty_Interviews_T12.xlsx.
+Transcribed automatically by Microsoft Teams and left as transcribed (mis-hearings such as "Burn" for Bern or "Emo Scout" for ImmoScout24 are kept). Anonymised: the participant's name and home university are removed.
+
+Bozhidar Chobanov   15:49
+Okay, I'm going to send over now the link to the application. It's right in the chat right now.
+And if you could share your screen, it would be really helpful, so I can guide you through it.
+
+T12   16:08
+Yeah, yeah.
+Should I open it in Chrome, like Google Chrome or any of that?
+
+Bozhidar Chobanov   16:13
+Any browser is, yeah, any browser is good. I think Chrome is the standard.
+
+T12   16:22
+Oh.
+Show my screen.
+Okay, is that Sharon?
+
+Bozhidar Chobanov   16:41
+Yeah, I can see it now. Thank you. And the password, I also sent it over.
+Maybe if you want, you can maybe copy and paste it. Maybe it's, yeah, easier.
+
+T12   16:54
+Ohh yeah.
+Yeah, I think I missed the character. There you go.
+
+Bozhidar Chobanov   17:02
+Okay, so now this is how it would look and I would want you to do this. You would want, you want to start a search and you don't have to start already, but like basically you would start it. You would go through the process of sort of like making a profile and once you have your profile, I want you to basically find.
+
+T12   17:03
+Cool.
+Mhm.
+
+Bozhidar Chobanov   17:21
+an accommodation for yourself as if you're using it right now to find a place, like an accommodation that you like. I want you to find it. And then using the tool, if you can, it would be really helpful if you can voice what is your thinking currently. If you think something is okay, if it's not okay, you know, anything that makes you think, if you can voice it and tell me, it would be very helpful.
+
+T12   17:27
+Yeah, okay.
+Yeah, okay.
+Yeah, okay. So just start a search.
+
+Bozhidar Chobanov   17:48
+Yeah.
+
+T12   18:00
+Monthly run.
+Let me do the maths.
+
+Bozhidar Chobanov   18:26
+If I can just make a comment there quickly, did I just say originally that your monthly rent was 800?
+
+T12   18:34
+No, my.
+Yeah, yeah, what is my? I think it's.
+Yeah, 630, I think.
+It's my monthly. Let me, ohh, my bad.
+Let me check that.
+
+Bozhidar Chobanov   18:54
+Yeah, you can, you can use the back button, it's gonna be easier, yeah.
+
+T12   18:59
+Yeah, OK. Yeah, I was the bad.
+
+Bozhidar Chobanov   19:00
+Yeah.
+Was it was it the the slider or anything in the side that confused you there or?
+
+T12   19:04
+Um...
+No, I, because my home university does, like, it measures the rent as weekly.
+
+Bozhidar Chobanov   19:20
+Yep.
+
+T12   19:22
+So I was confusing the way that they did it at home versus how they do it here. My rent here is like...
+650 or something. So I would probably actually more.
+Go like that.
+
+Bozhidar Chobanov   19:39
+Yeah, yeah, okay. I also think that's...
+
+T12   19:39
+That was, that was my fault, that was my fault, yeah.
+
+Bozhidar Chobanov   19:42
+Yeah, yeah, yeah.
+
+T12   19:52
+Cisco.
+
+Bozhidar Chobanov   20:07
+Mhm.
+
+T12   20:08
+I'm in the uni toddler one, but I just got lucky with where it was.
+
+Bozhidar Chobanov   20:14
+Yeah, yeah.
+
+T12   20:16
+And.
+
+Bozhidar Chobanov   20:16
+We.
+
+T12   20:18
+Yeah.
+And...
+That's probably knowing what I know now. And when I was applying, I did a bit of research about the kind of places that I would want to stay.
+
+Bozhidar Chobanov   20:34
+Yeah.
+
+T12   20:35
+But I still don't necessarily know all of these.
+Can I just choose, like...
+Anywhere on the map.
+
+Bozhidar Chobanov   20:47
+Yeah, yeah.
+You can zoom in.
+
+T12   20:52
+Oh, you can like choose an area. I zoom in like this.
+
+Bozhidar Chobanov   20:56
+Yeah.
+
+T12   20:58
+Ohh, that's very cool.
+That is very cool.
+Nice.
+Yeah, these were all the things I was considering as well.
+
+Bozhidar Chobanov   21:22
+So public transport, short commute to the university, and a grocery store that should be nearby.
+
+T12   21:25
+Yeah.
+Yeah.
+Yeah, yeah. And these were the things that like I was having to do myself for every single place I was looking at. I was having to put it into Google Maps and figure it out. So that is actually very helpful.
+
+Bozhidar Chobanov   21:40
+Yeah.
+
+T12   21:48
+Is this my, like, my first name and last name?
+
+Bozhidar Chobanov   21:52
+Yeah, yeah.
+
+T12   21:54
+Yeah, okay, yeah. Not an e-mail or anything.
+
+Bozhidar Chobanov   21:57
+No, no.
+
+T12   21:58
+Um...
+Hey, this is good.
+Do some places need a guarantor in Switzerland?
+
+Bozhidar Chobanov   22:15
+Yes, for sure. That already helps. Some people really want somebody who can do that for them.
+
+T12   22:17
+Okay.
+Yeah, okay. So I didn't have someone in Switzerland, but I have heard of that. I didn't realize in Switzerland, but I've heard of that in France being an issue.
+
+Bozhidar Chobanov   22:35
+Originally in the interview, didn't you say that you had a person as a guarantor or?
+
+T12   22:41
+Yeah, I had a, I got confused there. I had a guarantor in the UK already.
+
+Bozhidar Chobanov   22:48
+Okay.
+
+T12   22:49
+They didn't ask for a guarantor who was Swiss. They just asked for a UK guarantor, I think.
+
+Bozhidar Chobanov   22:56
+Okay, okay, okay, but you didn't have a guarantor who was in Switzerland. I understand. Yeah, I got you.
+
+T12   23:00
+No, no.
+This is cool.
+If I click like, if I click these two, will it, if there are some options for like a two person flat as well, would it still show those if there's limited options for these or like,
+
+Bozhidar Chobanov   23:18
+Yeah.
+It will show only those options that you selected. So if you really don't care, you can also select all of them. It's going to show you all possible.
+
+T12   23:30
+Okay, so like, yeah.
+Yeah, okay, so like, these are my preferred, but like, I would be willing to stay in that or something.
+
+Bozhidar Chobanov   23:36
+Apartment times.
+Okay, okay.
+
+T12   23:45
+Yeah, okay. Yeah, so yeah, that makes sense.
+Is good.
+Should I do it for, like, when I was gonna do it?
+
+Bozhidar Chobanov   23:58
+You can do it tossing to the future is also alright, I think, yeah.
+
+T12   24:00
+Okay.
+
+Bozhidar Chobanov   24:10
+And then, so, so, yeah.
+
+T12   24:11
+I don't need that. Yeah, I don't need that.
+Very nice.
+I'm like, I really like the map that you can.
+See you already.
+where people are. That's really helpful.
+
+Bozhidar Chobanov   24:29
+Yeah, there it is.
+Yeah, if it's all right for you, you can also, now you can also, basically, you have set up your profile, like you've selected all stuff like this, right? So I would say that you can, for next step, you can find a flat that you think is worth applying for.
+
+T12   24:42
+Be.
+
+Bozhidar Chobanov   24:51
+In your case, if that's OK as your second task.
+
+T12   24:52
+Mhm.
+Yeah, yeah.
+Where is this one? Can you see like...
+Which one is that? This one? No.
+
+Bozhidar Chobanov   25:20
+On the map.
+
+T12   25:22
+Yeah, can you see where they are on the map?
+Or do you do you click like checklisting to see that?
+
+Bozhidar Chobanov   25:26
+And.
+Yeah.
+
+T12   25:32
+8% likely.
+This is.
+
+Bozhidar Chobanov   25:58
+Ohh.
+
+T12   25:59
+Hiya, can you still hear me?
+
+Bozhidar Chobanov   26:04
+Yeah, I can still hear you. Yes, yes.
+
+T12   26:06
+Cool, okay, okay. Yeah, this is helpful.
+
+Bozhidar Chobanov   26:08
+Did you press the Apply button?
+
+T12   26:11
+No, not yet.
+I don't know.
+Okay, and it will write your e-mail for you.
+Hey, that's really cool.
+What does long-term mean? How long of a stay does that mean?
+
+Bozhidar Chobanov   27:03
+Like one year or over a year, but that's at least one year.
+
+T12   27:08
+Oh, okay, yeah.
+Oh, and then, like, ohh, that's really helpful. It tells you.
+That's really interesting.
+That's so helpful having it there instead of having to like keep a mental note of like all of the criteria that you wanted.
+
+Bozhidar Chobanov   27:33
+Yeah, that you have that you used to have to do yourself, yeah, yeah.
+
+T12   27:36
+Yeah, yeah. And then do you click this and it just takes you to the original listing and you can, okay.
+
+Bozhidar Chobanov   27:41
+Yeah, that would be the next step, but if you want, you can do it. You can see it also that fully works. It's an actual flat.
+
+T12   27:46
+Yeah, OK.
+So is this then that website?
+
+Bozhidar Chobanov   27:50
+And then...
+This is Flut Flux itself now, this is the...
+
+T12   27:55
+Okay.
+
+Bozhidar Chobanov   27:56
+website that they use to list the accommodation, the original laundry.
+
+T12   27:57
+Yeah.
+Yeah, yeah. So you can check it out on that. And then it's copied the e-mail, right? So I could just paste into that.
+
+Bozhidar Chobanov   28:10
+Yeah, yeah, exactly.
+
+T12   28:12
+Nice.
+
+Bozhidar Chobanov   28:14
+Okay, and now if you could go back, could you scroll up a little bit and tell me if you were able to notice actually the thing that was on the right, when you scroll a little bit up, it's basically the reply likelihood and also the AI risk score.
+
+T12   28:15
+Oh.
+In.
+Mhm.
+Yeah, yeah.
+Yeah, I saw this. The low risk thing, like, immediately made it.
+
+Bozhidar Chobanov   28:37
+Oh, one second. Sorry, before we go a little bit more into them, could you feel out, could you press the feedback button on the bottom right?
+
+T12   28:39
+You?
+Yeah.
+Hi, it's cool.
+
+Bozhidar Chobanov   28:48
+And could you just just fill this out before we go to the final part, which is the likelihood and the AI risk?
+
+T12   30:15
+Yeah.
+
+Bozhidar Chobanov   30:17
+Okay.
+
+T12   30:18
+Or do you want me to write anything?
+
+Bozhidar Chobanov   30:21
+If there, if there is anything there.
+
+T12   30:25
+And...
+
+Bozhidar Chobanov   30:25
+Thank you.
+
+T12   30:30
+I guess, I guess if if the landlord is going to be dealing in German, it would be good to have the German translation of it.
+
+Bozhidar Chobanov   30:43
+Oh, actually, maybe that wasn't intuitive enough, but once we go back after you send your answers, there is actually a German translation.
+
+T12   30:52
+Oh, is that okay? Yeah, I must have missed it.
+No, I feel like I've covered it.
+
+Bozhidar Chobanov   31:03
+Okay, yeah, you can send in the answers. Yeah, you can close this for now. If you scroll down a little bit now, yeah, you can see that it also switches into German for you. So now the text that you had, it's in Swiss German.
+
+T12   31:06
+Nice.
+Yeah, yeah, yeah.
+Yeah, okay.
+Nice, yeah, okay.
+Yeah, okay. I could have, I would have normally seen that. I was too intrigued by this bit at the bottom.
+
+Bozhidar Chobanov   31:25
+Yeah, yeah, yeah, that's normal. There's quite a lot of things that you can tweak there.
+
+T12   31:29
+Yeah, yeah, yeah.
+
+Bozhidar Chobanov   31:32
+Okay, my last thing that I wanted to ask you again about was what are you, if you are able to notice the things on the right, which are basically the reply likelihood, which is the one on the top, how likely it is that the landlord will apply and also the AI risk score. Basically, we're able to notice them.
+
+T12   31:32
+Nice.
+
+Bozhidar Chobanov   31:51
+And what do you think about them?
+With a.
+
+T12   31:54
+Yeah, I saw these. I looked at this straight away and that was like quite reassuring because often it feels like there's like less than a 10% chance they'll reply. So that made me more likely to consider it. And I feel like the
+
+Bozhidar Chobanov   31:56
+Yeah.
+
+T12   32:12
+The explanation for it helped as well. And it's the kind of thing that I would be looking at myself and having to figure out. So it's kind of nice that.
+It backs up.
+like, it's judgment with some evidence and then the risks or risks or as well as like reassuring that you're not wasting your time because they'll reply, but also it's not dodgy. Like, you still should be kept, obviously, but it does a lot of the
+
+Bozhidar Chobanov   32:23
+Yeah.
+
+T12   32:42
+the checks for you, which was helpful. These were two of the things I looked at, like straight away.
+
+Bozhidar Chobanov   32:48
+Yeah, and you what would you say that you would trust the AI risk score? Is there anything that lowers that lowers your trust or that would increase your trust?
+
+T12   32:59
+And.
+No, I think I think I do trust the AI risk score. I would still probably...
+want to have like a quick look over at myself, but I would find this, I'd rather have this risk score than just do it fully by myself.
+
+Bozhidar Chobanov   33:23
+Yeah, yeah, you'd think it would kind of like in a way, would it still like form your opinion and like basically would it help you for like consider a place or not consider a place if the AI risk score is high or low?
+
+T12   33:24
+Yeah.
+
+Bozhidar Chobanov   33:39
+For example, if the AR score is like 80% for a place, would it make you less willing to check out that place?
+
+T12   33:40
+Um...
+Yeah, yeah, I, if it was that high, then I probably wouldn't bother looking at it.
+
+Bozhidar Chobanov   33:53
+Yeah, okay. And as for the top part, which is the reply likelihood, how trustable is it also for you? How much would it influence you?
+
+T12   33:59
+Mmh.
+Um...
+I feel like it would influence me, probably more if it was low. Like if it was low, I might not bother. Or, well, then to be fair, it's very easy for the AI to write your e-mail. So I might just do it anyway. But I find it, yeah, yeah, exactly, yeah. But this is more reassuring that even if it's not
+
+Bozhidar Chobanov   34:12
+Yeah.
+If you really like the place, for example, right? Yeah.
+
+T12   34:25
+100% what I want, I would give it more of a go knowing that there's a chance I'll at least hear back. And I feel like the reasons it gave are like, make me trust that more.
+
+Bozhidar Chobanov   34:39
+Yeah. Okay.
+Okay, yeah, I think that's it for the interview.
+
+T12   34:49
+Cool.
+
+Bozhidar Chobanov   34:50
+Um...
+Thank you a lot, and thank you for taking part into our interview.
+
+T12   34:53
+Sorry.
+That's alright.
+
+Bozhidar Chobanov stopped transcription

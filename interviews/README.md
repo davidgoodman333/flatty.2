@@ -25,3 +25,10 @@ The master workbook is [completed/Flatty_Interviews.xlsx](completed/Flatty_Inter
 ## Expert interviews
 
 - [completed/expert/Flatty_Interviews_E01.xlsx](completed/expert/Flatty_Interviews_E01.xlsx)
+
+## Transcripts
+
+Anonymised transcripts, one file per interview or user test: `transcripts/students/`, `transcripts/experts/` and `transcripts/user-testing/`.
+
+- [transcripts/students/Flatty_Transcript_S06.txt](transcripts/students/Flatty_Transcript_S06.txt) (student S06)
+- [transcripts/user-testing/Flatty_Transcript_T12.txt](transcripts/user-testing/Flatty_Transcript_T12.txt) (user test T12, same call as S06)

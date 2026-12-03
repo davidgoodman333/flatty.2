@@ -1,0 +1,309 @@
+Flatty student interview S06: transcript (0:10 to 15:47)
+
+Teams call, 2 December 2026. Interviewer: Bozhidar Chobanov.
+Participant: S06. The prototype test that followed in the same call is in ../user-testing/Flatty_Transcript_T12.txt. Answers: ../../completed/student/Flatty_Interviews_S06.xlsx.
+Transcribed automatically by Microsoft Teams and left as transcribed (mis-hearings such as "Burn" for Bern or "Emo Scout" for ImmoScout24 are kept). Anonymised: the participant's name and home university are removed.
+
+Bozhidar Chobanov started transcription
+
+Bozhidar Chobanov   0:10
+Okay, hi. My first question for this interview is, what is your name, where are you from, and how long have you been in Switzerland?
+
+S06   0:23
+My name's [name removed], I'm from England and I've been in Switzerland since September.
+
+Bozhidar Chobanov   0:33
+Thank you, and what is your study program?
+
+S06   0:38
+I study at [home university in the UK] on exchange year at Burn, studying English literature and history.
+
+Bozhidar Chobanov   0:48
+And what languages would you say you're fluent in?
+
+S06   0:53
+English.
+
+Bozhidar Chobanov   0:56
+When you started actually looking for your accommodation, were you still abroad at that time?
+
+S06   1:04
+Yeah, I was still in England when I started looking.
+
+Bozhidar Chobanov   1:08
+And how are you able to find the place from England?
+
+S06   1:13
+I used a range of the websites that were listed by the University of Bern and I've just kept checking those loads.
+
+Bozhidar Chobanov   1:25
+If you remember which sites would you say worked like the best, which, which like, or and which site actually worked in the end?
+
+S06   1:33
+I think the best one I used and the one that worked was called Emo Scout, maybe.
+
+Bozhidar Chobanov   1:41
+Yeah.
+
+S06   1:42
+Yeah, I think it was that one and that was the one I used the most.
+
+Bozhidar Chobanov   1:44
+Yeah.
+He must call 24, I think, right?
+
+S06   1:48
+Yeah, yeah, yeah.
+
+Bozhidar Chobanov   1:49
+Okay, yeah. And how long did it take you actually? From the point that you started looking all the way to finding a place?
+
+S06   1:58
+Probably around a month.
+
+Bozhidar Chobanov   2:02
+Yeah, and what was the hardest part while we were?
+
+S06   2:07
+And...
+The hardest part was finding somewhere affordable and also knowing.
+Like.
+like doing all of being quick enough. So doing all the checks of like making sure it's real and stuff before it got sold.
+
+Bozhidar Chobanov   2:26
+Yeah.
+Yeah.
+And was there a moment there where you felt like maybe giving up or something like that or?
+Where you feel discouraged?
+
+S06   2:40
+I...
+Yeah, I felt discouraged and considered like doing one of the options where like the accommodation would be less good, but guaranteed. Yeah.
+
+Bozhidar Chobanov   2:55
+Do you have an example of any of those?
+
+S06   2:59
+Well, like when I was looking, some of the student lodge ones had loads of places, but they were more expensive and less what I wanted. But I did consider just giving up and going for one of those.
+
+Bozhidar Chobanov   3:04
+Mhm.
+Yeah, yeah, I understand. So roughly, how many places would you say that you applied to? And relatively to that, how many applies did you get from landlords?
+
+S06   3:27
+I think I applied, I think I inquired about three or four and I got a reply from two of them and one of those ones fell through on the
+
+Bozhidar Chobanov   3:27
+Back.
+
+S06   3:46
+apartment I was looking at but they offered me a different one.
+
+Bozhidar Chobanov   3:50
+Yeah, okay. What language are we actually writing in to the places, to the landlords?
+
+S06   4:00
+I was writing in German. I got a friend who spoke German to like translate for me.
+
+Bozhidar Chobanov   4:08
+So you didn't send any of them in English.
+
+S06   4:10
+No.
+
+Bozhidar Chobanov   4:11
+Oh, okay. And those were also the ones where people replied. Yeah, but I mean, those were the only ones you also sent. Okay.
+
+S06   4:18
+Yeah.
+
+Bozhidar Chobanov   4:19
+Um...
+And is there a kind of landlord that you apply to? Like, for example, you could see that it's like an, like some landlords are private and some other people have post a listing would be agency, for example.
+Which did you did you keep that into consideration when applying or and did you notice if landlords replied more or if agency replied more to you?
+
+S06   4:37
+And.
+Um...
+I didn't really notice that much. I think when I applied to the one that I got, it was the landlord that replied to me and then they forwarded me to an agency that manages it. And they once
+
+Bozhidar Chobanov   5:03
+Yeah.
+
+S06   5:06
+Once I was in contact with them, they were better at replying.
+
+Bozhidar Chobanov   5:10
+Yeah.
+OK.
+And you said, yeah, like for you to write your emails also to them or just anything you would your friend that spoke German, they helped you. Did you use AI for any of it?
+
+S06   5:27
+I used AI to do some of the translation of the emails that I was sent. And then my friend helped me write a reply.
+
+Bozhidar Chobanov   5:35
+Yeah.
+Do you remember which exact AI or which version or something more specific you used?
+
+S06   5:45
+I think I just pasted it into Claude.
+
+Bozhidar Chobanov   5:50
+Yeah, yeah. Do you remember, like anything more specific if it was like, like it was like on low effort, high effort, if it was a specific model of cloud or you don't really remember that, that's also okay.
+
+S06   6:02
+No, I think it was just the first like Claude model that comes up, like the first chat one basically.
+
+Bozhidar Chobanov   6:09
+Yeah. Yeah. Okay. Yeah.
+And what I had to ask you is also, actually that part we can leave for later, but we can, when you were applying, did you have any of those things? Did you have them? Did you have a Swiss residence permit? Did you have a Swiss phone number, Swiss bank, a guarantor, like somebody who signs for you? Did you have any of those?
+before coming to Switzerland.
+
+S06   6:39
+Um...
+I didn't have any of them apart from a guarantor. I had a guarantor before, but then all of the other things I've gotten since arriving.
+
+Bozhidar Chobanov   6:52
+Yeah, so you had somebody in burn who can do the viewings as well.
+
+S06   6:57
+Oh no, I didn't have someone who could do the viewings.
+
+Bozhidar Chobanov   6:57
+Or.
+Only a guarantor.
+And what would you say your budget was? Like, for example, the maximum that you were willing to pay?
+
+S06   7:11
+I was looking at maybe between, like...
+Five 50 and 800 a month.
+
+Bozhidar Chobanov   7:21
+Yeah. Okay. And is there, was there a type of home that you were looking for?
+
+S06   7:30
+I was hoping to be in some kind of shared, like ideally student accommodation, like an apartment, ideally near to the centre of town.
+
+Bozhidar Chobanov   7:45
+So you would say that your preferred area was also like around the center, right?
+Okay, okay. And when was your moving date and how long is the length of your stay?
+
+S06   7:59
+My move-in date was, I think, the 3rd of September and my stay will be until at least the end of June.
+
+Bozhidar Chobanov   8:14
+Okay, and.
+When you were actually, that's a good question. I'm going to go a little bit back. When you were, when you had in contact with your landlord, did you tell him, did you tell him about yourself, like studies, about a job, about hobbies, if you were a smoker, if you had a pet?
+
+S06   8:22
+Is he?
+Yeah, yeah. When I inquired, I explained like that I was coming from the UK and on a study abroad year. And yeah, I think that was about it.
+
+Bozhidar Chobanov   8:49
+Yeah, did you, did he ask you for anything that you couldn't provide, like income proof or permit or something like that?
+
+S06   9:08
+Sorry, yeah, they asked for income proof, which I used my guarantors.
+
+Bozhidar Chobanov   9:14
+Ohh, OK. OK, so there was, but was there anything that you couldn't provide for them and they were still OK with it or?
+[Name removed], do you need a minute? I can't hear you right now.
+Hey, can you hear me now?
+
+S06   10:21
+I, yeah, yeah, sorry.
+
+Bozhidar Chobanov   10:23
+I think it got lost for a moment, the connection.
+
+S06   10:26
+Yeah, that's cool.
+
+Bozhidar Chobanov   10:28
+Is it okay for you to continue?
+
+S06   10:31
+Yeah, yeah, yeah.
+
+Bozhidar Chobanov   10:33
+So I was asking you, was there anything specifically which you were not able to provide, but your landlord was okay with it?
+
+S06   10:41
+They only asked for proof of like financial means, which I could provide. I think they might have also asked for my like student status at the University of Bern.
+
+Bozhidar Chobanov   10:49
+Okay.
+Yeah.
+Okay, but everything you were able to provide everything in the end. Okay, and did you ever actually, did you ever see any listing that seemed fake and anything like that when going through website, different websites?
+
+S06   11:03
+Yeah.
+And...
+There were some that seemed a bit like...
+sometimes like too cheap for what they were or the photos looked like different buildings and stuff like that, but not really that I committed any time to.
+
+Bozhidar Chobanov   11:36
+Yeah, and was there anything similar to that? Was there anybody who accepted you and asked for money before you had seen the flat or anything like that? Because this is something that happened to me, for example.
+
+S06   11:47
+And.
+No, I don't think so. I think the...
+The one that I got in the end did ask for a deposit at the start, but I think that's normal.
+
+Bozhidar Chobanov   12:02
+Yeah, but was that before or after you saw the plates or?
+
+S06   12:07
+That was before I had seen the place because I only saw it through one of the current tenants who was living here before me sent me a video of the accommodation because I couldn't see it.
+
+Bozhidar Chobanov   12:25
+And how did you decide which listings were worth applying for in your case?
+
+S06   12:34
+Well, I started by inquiring to find out more information and sort of looking at the price and the location and then following up on that. And once I had inquired with the landlord that rented the place that I am now,
+the one that I was initially looking at had already sold. So when they then offered a different one, I sort of committed to it so that it wouldn't go before I could commit.
+
+Bozhidar Chobanov   12:57
+Yeah.
+Yeah.
+OK, yeah, well, that's fair. I think that's pretty reasonable.
+
+S06   13:18
+Mm.
+
+Bozhidar Chobanov   13:18
+Okay, and if you could have had at that time when you were applying for other accommodations, if you could have had any helper, a person or a tool, for example, what would it have done for you? Would it have been helpful?
+
+S06   13:36
+Yeah, it would have been helpful to have something to like find out whether the accommodation is that like the listing is actually real. And I don't know, maybe compare
+the prices to other places. The main thing I think is the real thing because I had to spend a lot of time like going on Google Maps like Street View to even see if the building existed and stuff.
+
+Bozhidar Chobanov   14:07
+Yeah, and if there was like a flat, for example, that you really liked and you had a tool like this and it told you that the reply likelihood is pretty unlikely, what would you have done?
+
+S06   14:19
+We.
+And.
+I would probably have still tried, but I wouldn't have fully committed to it. I would have continued looking for other places.
+
+Bozhidar Chobanov   14:33
+Yeah, yeah, OK. And what would it, what do you think it would need to show you, so that you, so that you would believe it?
+Like, fully a tool like this.
+
+S06   14:44
+Um...
+What for it to show me to believe that the accommodations are?
+
+Bozhidar Chobanov   14:49
+For example, if you had a tool which shows you the likelihood that a flight would accept you, would you, what, like what would it need to, what would it need to show that you would believe the tool better? Like for example, some sort of evidence. Why is the likelihood of the reply unlikely or likely?
+
+S06   15:08
+whether they've replied to other people, how many applications they've had already, how long it's been up, maybe.
+
+Bozhidar Chobanov   15:17
+Yeah.
+Yeah, I think we're about to, we're about to, about the end of our questions. I think.
+Now my next question is actually, are you willing to try now the prototype of our tool, which is basically what's our idea is that tool is going to help you or help other people who are looking for accommodation who are in your position when you are in England.
+
+S06   15:47
+Yeah, yeah, I'll try.

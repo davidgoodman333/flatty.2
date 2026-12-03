@@ -1,5 +1,5 @@
 // Client for the local Flatty back-end (backend/). Falls back to demo data when it isn't running,
-// so the hosted Figma preview keeps working.
+// so the app still shows something without it.
 
 export type ReasonIcon = "check" | "home" | "mail" | "map" | "search" | "shop" | "train" | "work";
 
