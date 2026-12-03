@@ -1,0 +1,561 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flatty – Final presentation</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400..800&display=swap"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap">
+<style>* { margin: 0 } body { font: 32px/1.2 sans-serif }
+body > section { width: 1920px !important; height: 1080px !important; overflow: hidden !important; box-sizing: border-box !important; position: relative; isolation: isolate }
+section[hidden], aside, noscript { display: none !important }
+h1 { font-size: 96px; font-weight: 600 } h2 { font-size: 64px; font-weight: 600 } h3 { font-size: 44px; font-weight: 600 }
+p, li, h1, h2, h3, td, th { overflow-wrap: break-word; text-wrap: pretty }
+table { width: 100%; border-collapse: separate; border-spacing: 0; border: solid #0003; border-width: 2px 0 0 2px }
+th, td { padding: .35em .6em; text-align: left; border: solid #0003; border-width: 0 2px 2px 0 }
+x-shape, x-icon, x-embed { display: block } x-embed { background: #8884 !important }
+/* Flatty final presentation. Palette from the app: ink #4c2730, cream #fff9f3, coral #e55242, yellow #ffc857. */
+:root {
+  --ink: #4c2730;
+  --cream: #fff9f3;
+  --sand: #f6ebe2;
+  --line: #e8d8d0;
+  --coral: #e55242;
+  --coral-text: #b83a2c;
+  --yellow: #ffc857;
+  --muted: #7a5f64;
+  --blush: #f2d6cf;
+}
+
+section {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  padding: 128px 128px 160px;
+  background: var(--cream);
+  color: var(--ink);
+  font-family: 'Manrope', Arial, sans-serif;
+  counter-increment: page;
+}
+section.alt { background: var(--sand); }
+section.dark { background: var(--ink); color: var(--cream); }
+section.full { padding: 128px; }
+
+/* Type scale: 120 / 64 / 40 / 30 / 24 */
+h1 { font-size: 120px; font-weight: 800; letter-spacing: -0.05em; line-height: 1.02; }
+h2 { font-size: 64px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.1; margin-top: 16px; color: var(--ink); }
+section.dark h2 { color: var(--cream); }
+h3 { font-size: 30px; font-weight: 700; line-height: 1.3; letter-spacing: -0.01em; }
+p { font-size: 30px; line-height: 1.45; }
+
+.eyebrow { font-family: 'Space Mono', 'Courier New', monospace; font-size: 24px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; line-height: 1.3; color: var(--coral-text); }
+section.dark .eyebrow { color: var(--yellow); }
+.muted { color: var(--muted); }
+section.dark .muted { color: var(--blush); }
+.small { font-size: 24px; line-height: 1.4; }
+.strong { font-weight: 700; }
+.coral { color: var(--coral); }
+.coraltext { color: var(--coral-text); }
+.yellow { color: var(--yellow); }
+.spacer { flex: 1; }
+
+/* Footer row: source or note left, page number right */
+.foot { position: absolute; left: 128px; bottom: 64px; width: 1400px; font-family: 'Space Mono', 'Courier New', monospace; font-size: 24px; line-height: 1.2; color: var(--muted); }
+.pg { position: absolute; right: 128px; bottom: 64px; width: 160px; text-align: right; font-family: 'Space Mono', 'Courier New', monospace; font-size: 24px; line-height: 1.2; color: var(--muted); }
+.pg::after { content: counter(page); }
+section.dark .foot { color: #e8b9ae; }
+section.dark .pg { color: #e8b9ae; }
+
+/* Brand */
+.brandrow { display: flex; align-items: center; gap: 24px; }
+.mark { width: 72px; height: 72px; background: var(--coral); box-shadow: 6px 6px 0 var(--yellow); display: flex; align-items: center; justify-content: center; }
+.markicon { width: 40px; height: 40px; color: var(--cream); }
+.brand { font-size: 40px; font-weight: 800; letter-spacing: -0.04em; }
+.covertitle { margin-top: 24px; width: 1560px; }
+.team { font-size: 30px; font-weight: 700; margin-bottom: 12px; }
+
+/* Layout helpers */
+.cols { display: flex; gap: 96px; margin-top: 56px; }
+.col { display: flex; flex-direction: column; }
+.panel { background: var(--sand); padding: 40px; display: flex; flex-direction: column; }
+section.alt .panel { background: var(--cream); }
+
+/* Big numbers */
+.bignum { font-size: 120px; font-weight: 800; letter-spacing: -0.04em; line-height: 1; }
+.midnum { font-size: 64px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; }
+
+/* Fact rows */
+.fact { padding: 24px 0; border-top: 2px solid var(--line); display: flex; flex-direction: column; gap: 6px; }
+.statrow { display: flex; align-items: center; gap: 32px; padding: 24px 0; border-top: 2px solid var(--line); }
+.statnum { width: 250px; font-size: 64px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; color: var(--coral-text); }
+.statlabel { width: 560px; }
+
+/* Cycle grid */
+.grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 24px; margin-top: 48px; }
+.step { background: var(--cream); border: 2px solid var(--line); padding: 28px; display: flex; flex-direction: column; gap: 8px; }
+.stepno { font-family: 'Space Mono', 'Courier New', monospace; font-size: 24px; font-weight: 700; color: var(--coral-text); line-height: 1.3; }
+.note { margin-top: 32px; }
+
+/* Tables */
+table.t26 { font-size: 26px; color: var(--ink); margin-top: 48px; }
+table.t24 { font-size: 24px; color: var(--ink); }
+tr.head { background: var(--sand); }
+section.alt tr.head { background: var(--cream); }
+
+/* Quote */
+.quote { font-size: 30px; font-style: italic; line-height: 1.45; }
+.who { font-family: 'Space Mono', 'Courier New', monospace; font-size: 24px; color: var(--muted); margin-top: 8px; }
+
+/* Flow of the expert review */
+.flow { display: flex; align-items: stretch; gap: 16px; margin-top: 56px; }
+.fcard { width: 350px; box-sizing: border-box; background: var(--sand); padding: 32px; display: flex; flex-direction: column; gap: 10px; }
+.arrow { width: 56px; height: 0; align-self: center; color: var(--coral-text); border-width: 3px; }
+
+/* Rules list */
+.rule { display: flex; align-items: center; gap: 24px; padding: 16px 0; border-top: 2px solid var(--line); }
+.ruleno { width: 48px; font-family: 'Space Mono', 'Courier New', monospace; font-size: 24px; font-weight: 700; color: var(--coral-text); }
+
+/* E-mail anatomy */
+.mail { width: 1040px; box-sizing: border-box; background: #fffdfa; border: 2px solid var(--line); padding: 32px 40px; display: flex; flex-direction: column; gap: 10px; }
+.part { padding: 4px 0 4px 24px; border-left: 8px solid var(--yellow); font-size: 24px; line-height: 1.45; }
+.part.model { border-left: 8px solid var(--coral); background: #fde9e3; padding: 8px 16px 8px 24px; }
+.legend { display: flex; flex-direction: column; gap: 32px; width: 528px; }
+.key { display: flex; gap: 20px; }
+.swatch { width: 12px; background: var(--yellow); }
+.swatch.model { background: var(--coral); }
+
+/* Tiles */
+.tiles { display: flex; gap: 24px; margin-top: 48px; }
+.tile { width: 398px; box-sizing: border-box; background: var(--sand); padding: 28px 32px; display: flex; flex-direction: column; gap: 6px; }
+.tilenum { font-size: 64px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; color: var(--coral-text); }
+
+/* Screenshots */
+.shot { border: 2px solid var(--line); object-fit: contain; background: var(--cream); }
+
+/* Two-panel comparison */
+.pane { flex: 1; display: flex; flex-direction: column; border-top: 8px solid var(--ink); background: var(--cream); padding: 32px 40px; }
+.pane.ai { border-top: 8px solid var(--coral); }
+.item { padding: 14px 0; border-top: 2px solid var(--line); display: flex; flex-direction: column; gap: 4px; }
+
+/* Cards with an icon */
+.cards3 { display: flex; gap: 24px; margin-top: 56px; }
+.icard { width: 538px; box-sizing: border-box; background: var(--sand); padding: 36px; display: flex; flex-direction: column; gap: 14px; }
+.icardicon { width: 56px; height: 56px; color: var(--coral-text); }
+section.alt .icard { background: var(--cream); }
+
+/* Lists */
+ul.list { font-size: 28px; line-height: 1.4; margin-top: 20px; padding-left: 32px; }
+ul.list li + li { margin-top: 20px; }
+
+/* Motion: content arrives with a short rise */
+@keyframes rise { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: translateY(0); } }
+.in { animation: rise 520ms cubic-bezier(.2,.7,.2,1) both; animation-delay: calc(var(--i, 0) * 110ms + 150ms); }
+
+
+html { background: #2b1a1e; }
+body > section { margin: 0 auto 24px; box-shadow: 0 8px 32px #0006; }
+@media print { @page { size: 1920px 1080px; margin: 0 } html { background: none } body > section { margin: 0; box-shadow: none; break-after: page; zoom: 1 !important } .in { animation: none !important } }
+</style></head><body>
+<section id="cover" class="dark full" data-transition="fade">
+<div class="brandrow"><div class="mark"><svg class="markicon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></div><p class="brand">Flatty</p></div>
+<div class="spacer"></div>
+<p class="eyebrow">Final presentation · SAI2 Innovation through Generative AI</p>
+<h1 class="covertitle">Where generative AI helps international students find a flat in Bern</h1>
+<div class="spacer"></div>
+<p class="team">Karlis Kalnakarklis · David Matijevic Goodman · Bozhidar Chobanov · Mahircan Alkan</p>
+<p class="small muted">Bern University of Applied Sciences (BFH) · Prof. Dr. Thiemo Wambsganss, Prof. Dr. Roman Rietsche · 4 December 2026</p>
+<aside>About 20 seconds. Introduce the team and the one-line idea: Flatty helps international students in Bern decide which flats to apply for, and apply. Say that we walk through all six steps of the human-centred prompting cycle and end with the final solution. Suggested split for four speakers (adjust as you like): [Speaker 1] slides 1 to 5, problem and step 1; [Speaker 2] slides 6 to 11, research question, prompt and expert review; [Speaker 3] slides 12 to 15, iteration and user test; [Speaker 4] slides 16 to 22, final solution and conclusion.</aside>
+</section>
+<section id="market">
+<p class="eyebrow">The problem</p>
+<h2>Bern has almost no free flats, and students search from abroad.</h2>
+<div class="cols">
+<div class="col in" style="width:620px; --i:0">
+<p class="bignum coral">0.44 %</p>
+<p class="muted" style="margin-top:24px">of the flats in the city of Bern were vacant on 1 June 2025: 351 flats. Switzerland as a whole: about 1 %.</p>
+</div>
+<div class="col" style="flex:1">
+<div class="fact in" style="--i:1"><h3>Listings in German or French</h3><p class="small muted">Languages most international students don’t speak yet.</p></div>
+<div class="fact in" style="--i:2"><h3>No Swiss permit, phone number, bank account or guarantor</h3><p class="small muted">Students arriving from abroad may be at a disadvantage.</p></div>
+<div class="fact in" style="--i:3"><h3>Fake listings exploit the shortage</h3><p class="small muted">Reports to the Federal Office for Cybersecurity nearly doubled in two years. A typical scam asks for money before any viewing.</p></div>
+</div>
+</div>
+<p class="foot">Sources: Statistik Stadt Bern 2025 · BFS 2025 · SRF 2025</p>
+<div class="pg"></div>
+<aside>About 45 seconds. International students come to Bern for a semester or a year and have to find a home, usually while they are still abroad. The market they enter is one of the tightest in Switzerland: on 1 June 2025 only 0.44 percent of flats in the city were vacant, 351 flats, against about 1 percent nationally. Listings are spread over several platforms and written in German or French. Without a Swiss permit, phone number, bank account or guarantor, students may be at a disadvantage. And the shortage attracts scams: reports of fake rental listings nearly doubled within two years, and the typical scam asks for money before any viewing.</aside>
+</section>
+<section id="cycle" class="alt">
+<p class="eyebrow">Our approach</p>
+<h2>We followed the six steps of the human-centred prompting cycle.</h2>
+<div class="grid3">
+<div class="step in" style="--i:0"><p class="stepno">01</p><h3>Problem understanding</h3><p class="small muted">Interviews with nine international students</p></div>
+<div class="step in" style="--i:1"><p class="stepno">02</p><h3>Solution understanding</h3><p class="small muted">A landlord compares 10 pairs of application e-mails, blind</p></div>
+<div class="step in" style="--i:2"><p class="stepno">03</p><h3>Prompt engineering</h3><p class="small muted">Zero-shot e-mail prompt on qwen3:8b; 7 prompts tried in 1,156 test runs</p></div>
+<div class="step in" style="--i:3"><p class="stepno">04</p><h3>Prompt evaluation</h3><p class="small muted">The expert’s choice and a fact check; a user test with five students</p></div>
+<div class="step in" style="--i:4"><p class="stepno">05</p><h3>Iteration and refinement</h3><p class="small muted">E-mail versions 2 and 3; 14 changes from the user tests</p></div>
+<div class="step in" style="--i:5"><p class="stepno">06</p><h3>Prototype deployment</h3><p class="small muted">Web app online for the user test; a Chrome extension</p></div>
+</div>
+<p class="note strong">The application e-mail went through all six steps, and through steps 4 and 5 twice.</p>
+<div class="pg"></div>
+<aside>About 45 seconds. We followed the human-centred prompting cycle from the course, LU3. Step 1, problem understanding: nine student interviews. Step 2, solution understanding: a private landlord compared e-mails in blind pairs and told us what a good first e-mail needs. Step 3, prompt engineering: our zero-shot prompt on a local model, qwen3:8b, after trying seven prompts in over a thousand test runs. Step 4, evaluation: the expert's choice plus a check of the facts, and a user test with five students. Step 5: two more versions of the e-mail and 14 changes to the app. Step 6: the prototype online and a Chrome extension. The application e-mail is our main thread: it went through all six steps.</aside>
+</section>
+<section id="interviews">
+<p class="eyebrow">Step 1 · Problem understanding</p>
+<h2>Nine students, one situation: searching from abroad.</h2>
+<div class="cols" style="gap:72px">
+<div class="col" style="width:840px">
+<div class="statrow in" style="--i:0"><p class="statnum">9 of 9</p><p class="statlabel">searched from abroad, for one semester or one year</p></div>
+<div class="statrow in" style="--i:1"><p class="statnum">0 of 9</p><p class="statlabel">were fluent in German</p></div>
+<div class="statrow in" style="--i:2"><p class="statnum">0 of 9</p><p class="statlabel">had a Swiss phone number or a guarantor in Switzerland</p></div>
+</div>
+<div class="panel in" style="flex:1; --i:3">
+<p class="eyebrow">The three on the open market</p>
+<table class="t26" style="margin-top:16px">
+<tr class="head"><th style="width:28%">Student</th><th style="width:36%">Applications</th><th style="width:36%">Replies</th></tr>
+<tr><td>S02</td><td>about 80</td><td>3 to 4</td></tr>
+<tr><td>S03</td><td>over 100</td><td>15–20 %</td></tr>
+<tr><td>S05</td><td>about 30</td><td>about 10</td></tr>
+</table>
+<div class="spacer"></div>
+<p class="quote" style="margin-top:32px">“So it was just grinding your teeth and going through it.”</p>
+<p class="who">S02</p>
+</div>
+</div>
+<p class="foot">Interviews S01–S09, 25 November to 2 December 2026 (paper, Table C2)</p>
+<div class="pg"></div>
+<aside>About 50 seconds. We interviewed nine international students who had searched for a flat in Bern, before showing them anything of Flatty. All nine searched from abroad, for one semester or one year; none is fluent in German; and none had a Swiss phone number or a guarantor in Switzerland while searching. Five found a place through a housing provider; four went to the open market. The three who searched the open market for months applied widely and mostly heard nothing: about 80 applications for 3 to 4 replies, over 100 with 15 to 20 percent answered, about 30 for about 10. In the words of one student: "So it was just grinding your teeth and going through it."</aside>
+</section>
+<section id="painpoints">
+<p class="eyebrow">Step 1 · What matters most</p>
+<h2>Scams come first, price second.</h2>
+<table class="t26 in" style="--i:0">
+<tr class="head"><th style="width:38%">Pain point</th><th style="width:31%">Evidence from 9 interviews</th><th style="width:31%">What Flatty does</th></tr>
+<tr><td>Fake listings and deposit scams</td><td>Ranked first by 6 of 9</td><td>Scam risk with warning signs</td></tr>
+<tr><td>High rents and poor value</td><td>Hardest part for 4 of 9</td><td>Budget filter and price sort</td></tr>
+<tr><td>Which listings are worth applying to</td><td>Ranked 3 to 5 by seven</td><td>Reply likelihood as sort order</td></tr>
+<tr><td>Why landlords don’t reply</td><td>Ranked 1 or 2 by three</td><td>Top reasons for and against</td></tr>
+<tr><td>Writing in a foreign language</td><td>4 needed help with German</td><td>E-mail in the listing’s language + English</td></tr>
+<tr><td>Listings spread over many sites</td><td>Ranked 1 or 2 by three</td><td>One list + browser extension</td></tr>
+</table>
+<p class="note muted in" style="--i:1">Six of nine had seen listings they thought were fake, and six paid or were asked for money before seeing the place. All nine would still apply if a tool said a reply was unlikely: so Flatty sorts by it, it doesn’t filter.</p>
+<p class="foot">Cards ranked at the end of the interview (paper, Tables 1 and C3)</p>
+<div class="pg"></div>
+<aside>About 45 seconds. At the end of each interview we showed five cards with the pain points we had assumed in our pitch. Fake listings and deposit scams came first for six of the nine students. Price came up before the cards: four named high rents as the hardest part. Each pain point maps to a feature in Flatty, shown in the right column. One important finding for the design: all nine said they would still apply even if a tool said a reply was unlikely. So the reply likelihood is used to sort listings, not to hide them.</aside>
+</section>
+<section id="question" class="dark">
+<p class="eyebrow">Research question</p>
+<h2 style="width:1560px">Where and how can generative AI help international students in Bern find a flat, from judging listings to applying for them, in a way they understand and trust?</h2>
+<div class="spacer"></div>
+<div class="in" style="--i:1; border-top:2px solid #7a4a54; padding-top:32px">
+<p class="eyebrow">User story</p>
+<p class="muted" style="margin-top:12px; width:1500px">As an international student who searches from abroad for a semester or a year, I want to see which affordable listings are genuine and likely to answer, and send each landlord a well-written application, so that I have a place to live when I arrive.</p>
+</div>
+<div class="pg"></div>
+<aside>About 30 seconds. Read the research question slowly. Then the user story that sums up the interviews: a student searching from abroad wants to know which listings are genuine and likely to answer, and to send each landlord a good application, so that they have a place to live when they arrive. The question has two parts we answer: where generative AI helps, and how it should be combined with other parts of the tool so that students understand and trust it.</aside>
+</section>
+<section id="hypotheses">
+<p class="eyebrow">Hypotheses</p>
+<h2>Four hypotheses, tested with an expert and with users.</h2>
+<table class="t26 in" style="--i:0">
+<tr class="head"><th style="width:7%">#</th><th style="width:45%">Hypothesis</th><th style="width:18%">Tested with</th><th style="width:30%">Confirmed if</th></tr>
+<tr><td>H1</td><td>Flatty writes a better application e-mail than a general AI chatbot</td><td>Expert, 10 blind pairs</td><td>Flatty chosen in at least 8 of 10; no invented facts</td></tr>
+<tr><td>H2</td><td>Seeing the facts behind the reply estimate raises trust</td><td>User test</td><td>20 points more agree after the facts</td></tr>
+<tr><td>H3</td><td>Students find Flatty useful and easy to use</td><td>User test</td><td>Both means at least 4 of 5</td></tr>
+<tr><td>H4</td><td>Landlords reply less to applicants who don’t speak the listing’s language</td><td>Expert rating</td><td>Rated as less or much less likely</td></tr>
+</table>
+<p class="foot">Basis: LU6, Ji 2023 · Amershi 2019, Lee &amp; See 2004 · Davis 1989</p>
+<div class="pg"></div>
+<aside>About 40 seconds. Four hypotheses. H1: a prompt with rules for structure, length and the use of facts writes a better application than a general chatbot given a simple request, because instructions shape output and invented facts are a known weakness. H2: explanations help users calibrate trust, so showing the facts behind the estimate should raise trust. H3: following the technology acceptance model, students should find Flatty useful and easy to use. H4 checks an assumption of our reply model: that landlords reply less to applicants who don't speak the listing's language. H1 and H4 are tested with the expert, H2 and H3 in the user test.</aside>
+</section>
+<section id="prompt" class="alt">
+<p class="eyebrow">Step 3 · Prompt engineering</p>
+<h2>A zero-shot prompt with strict rules, on a local model.</h2>
+<div class="cols" style="gap:72px; margin-top:48px">
+<div class="col in" style="width:860px; --i:0">
+<p class="eyebrow">Version 1 of the e-mail prompt</p>
+<div style="margin-top:16px">
+<div class="rule"><p class="ruleno">01</p><p>Write in the first person, as the student</p></div>
+<div class="rule"><p class="ruleno">02</p><p>Use every fact about the student once</p></div>
+<div class="rule"><p class="ruleno">03</p><p>Add nothing that is not in the facts</p></div>
+<div class="rule"><p class="ruleno">04</p><p>Never invent documents, income, names or dates</p></div>
+<div class="rule"><p class="ruleno">05</p><p>Keep the fixed greeting and viewing request</p></div>
+<div class="rule"><p class="ruleno">06</p><p>At most 130 words, plain text</p></div>
+</div>
+</div>
+<div class="panel in" style="flex:1; --i:1">
+<p class="eyebrow">Settings</p>
+<table class="t24" style="margin-top:16px">
+<tr><td style="width:38%"><b>Model</b></td><td>qwen3:8b through Ollama, local</td></tr>
+<tr><td><b>Technique</b></td><td>Zero-shot: one system prompt, one user message</td></tr>
+<tr><td><b>Input</b></td><td>The listing’s main facts and the student’s facts</td></tr>
+<tr><td><b>Temperature</b></td><td>0.2</td></tr>
+<tr><td><b>Output</b></td><td>At most 500 tokens, reasoning off</td></tr>
+</table>
+<div class="spacer"></div>
+<p class="small" style="margin-top:24px"><b>Tried first:</b> 7 prompts (bare request, few-shot, step by step, with the listing description) on up to 5 local models, in 1,156 logged runs.</p>
+</div>
+</div>
+<p class="foot">Paper, Section 5.3 and Appendices A.2 and B</p>
+<div class="pg"></div>
+<aside>About 35 seconds. Step 3: prompt engineering. Version 1 of the e-mail prompt is zero-shot: one system prompt with rules and one user message with the listing's main facts and the student's facts, no examples. The rules: write in the first person, use every fact once, add nothing, never invent documents, income, names or dates, keep a fixed greeting and viewing request, and at most 130 words. It runs on qwen3:8b, a small model on our own computer, at temperature 0.2, so no student data goes to a cloud service. Before the expert review we tried seven prompts, including few-shot and step-by-step variants, on up to five local models in 1,156 logged runs. The students in those runs were made up and no person rated them, so they guided our choice but are not part of the evaluation. The real test of version 1 comes next: the expert.</aside>
+</section>
+<section id="expert-design">
+<p class="eyebrow">Steps 2 to 4 · Solution understanding and prompt evaluation</p>
+<h2>A landlord judged our e-mails blind.</h2>
+<div class="flow">
+<div class="fcard in" style="--i:0"><p class="stepno">1 · Input</p><h3>10 real listings × 5 student profiles</h3><p class="small muted">All listings in German. Two profiles follow interviewed students; three vary country, languages and Swiss facts.</p></div>
+<svg class="arrow" style="height:24px;border:0" viewBox="0 0 56 24" aria-hidden="true"><path d="M2 12h48M40 4l10 8-10 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<div class="fcard in" style="--i:1"><p class="stepno">2 · Two e-mails</p><h3>Claude Haiku 5.5 vs. Flatty v1</h3><p class="small muted">The chatbot gets a simple request and the full listing. Flatty gets its prompt: zero-shot, qwen3:8b, local.</p></div>
+<svg class="arrow" style="height:24px;border:0" viewBox="0 0 56 24" aria-hidden="true"><path d="M2 12h48M40 4l10 8-10 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<div class="fcard in" style="--i:2"><p class="stepno">3 · Blind</p><h3>Shown as A and B</h3><p class="small muted">Random order; subject lines, notes and signatures removed.</p></div>
+<svg class="arrow" style="height:24px;border:0" viewBox="0 0 56 24" aria-hidden="true"><path d="M2 12h48M40 4l10 8-10 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<div class="fcard in" style="--i:3"><p class="stepno">4 · Expert</p><h3>Which one would you reply to?</h3><p class="small muted">The expert chooses in each pair and comments on both e-mails.</p></div>
+</div>
+<p class="note in" style="--i:4">Expert E01 rents out two rooms in the canton of Bern, has chosen a new flatmate three times and gets about five applications per listing. E01 also rated six factors of our reply model.</p>
+<div class="pg"></div>
+<aside>About 50 seconds. Steps 2 to 4 for the application e-mail. Writing ten e-mails is too much to ask of a busy landlord, so the expert compares pairs instead. For each of 10 real German listings we created two e-mails with the same student details: one from Claude Haiku 5.5, a general chatbot, given the simple request "Write an application e-mail in German for this flat" plus the full listing; and one from Flatty's prompt, version 1, on the local model qwen3:8b. The five profiles: two follow interviewed students, three are made up to vary country, languages and Swiss facts. The expert saw them as A and B, in random order, without knowing which is which, and said which one they would reply to. Our expert, E01, is a private person in the canton of Bern who rents out two rooms.</aside>
+</section>
+<section id="expert-result" class="dark">
+<p class="eyebrow">Steps 2 to 4 · Result of the blind comparison</p>
+<h2>The chatbot won on length, but invented facts.</h2>
+<div class="cols">
+<div class="col in" style="flex:1; --i:0">
+<p class="bignum yellow">10 of 10</p>
+<h3 style="margin-top:20px">pairs: E01 would rather reply to the chatbot’s e-mail</h3>
+<p class="muted" style="margin-top:16px">Reason: length. Flatty’s e-mails had about 50 words, the chatbot’s about 175. E01 wanted to know more about the person.</p>
+</div>
+<div class="col in" style="flex:1; --i:1">
+<p class="bignum coral">10 of 10</p>
+<h3 style="margin-top:20px">chatbot e-mails invented facts about the applicant</h3>
+<p class="muted" style="margin-top:16px">7 a fitting move-in date, 3 a long-term stay, 2 a year of birth. Flatty invented none, but dropped facts: 37 of 46 details used.</p>
+</div>
+</div>
+<div class="spacer"></div>
+<p class="strong in" style="--i:2">Honest but too short, or complete but partly invented: the e-mail E01 wants lies between the two.</p>
+<div class="pg"></div>
+<aside>About 50 seconds. The result. In all ten pairs, E01 would rather reply to the chatbot's e-mail, although E01 said they would still reply to Flatty's and answers every application anyway. The reason was length: about 50 words against about 175, and E01 wanted to know more about the person. So version 1 did not reach the threshold for H1. But our fact check found the other side: every one of the chatbot's e-mails invented facts about the applicant: seven a move-in date that suits, three a wish to stay long-term, two a year of birth, one made the applicant a non-smoker without pets. For an exchange student who stays one semester, "long-term" is false, and the landlord finds out at the viewing. Flatty invented nothing, but it dropped facts it was given: 37 of 46 profile details, against 45 for the chatbot.</aside>
+</section>
+<section id="rules" class="alt">
+<p class="eyebrow">Step 2 · What the expert taught us</p>
+<h2>A good first e-mail is about the person.</h2>
+<div class="cols" style="gap:72px; margin-top:48px">
+<div class="col in" style="width:900px; --i:0">
+<p class="eyebrow">Six of E01’s twelve rules</p>
+<div style="margin-top:16px">
+<div class="rule"><p class="ruleno">01</p><p>Give your name, age and what you do</p></div>
+<div class="rule"><p class="ruleno">02</p><p>Give your phone number and e-mail address</p></div>
+<div class="rule"><p class="ruleno">03</p><p>Mention the move-in date and how long you stay</p></div>
+<div class="rule"><p class="ruleno">04</p><p>Say that you don’t smoke and have no pets</p></div>
+<div class="rule"><p class="ruleno">05</p><p>Offer to come to the viewing, or say who comes</p></div>
+<div class="rule"><p class="ruleno">06</p><p>Leave out why you like the flat</p></div>
+</div>
+</div>
+<div class="panel in" style="flex:1; --i:1">
+<p class="eyebrow">Our reply model vs. E01</p>
+<table class="t24" style="margin-top:16px">
+<tr class="head"><th style="width:50%">Factor</th><th style="width:18%">Weight</th><th style="width:32%">E01, 0–6</th></tr>
+<tr><td>Residence permit</td><td>+0.3</td><td>6</td></tr>
+<tr><td>Someone for viewings</td><td>+0.3</td><td>5</td></tr>
+<tr><td>Swiss bank account</td><td>+0.3</td><td>2</td></tr>
+<tr><td>Swiss phone number</td><td>+0.3</td><td>1</td></tr>
+<tr><td>Swiss guarantor</td><td>+0.6</td><td>1</td></tr>
+<tr><td>Language barrier</td><td>−0.7</td><td>not important</td></tr>
+</table>
+<p class="small" style="margin-top:20px"><b>H4 not confirmed:</b> E01 can translate. One landlord is too few to change the weights.</p>
+</div>
+</div>
+<div class="pg"></div>
+<aside>About 50 seconds. Without being asked, E01 commented on every pair, and from that we derived twelve rules for a good first e-mail; here are six. Give your name, age and what you do; your phone and e-mail; the move-in date and how long you stay; that you don't smoke and have no pets; offer to come to the viewing or say who comes; and leave out why you like the flat, which E01 found almost romantic. E01 also rated our reply model's student factors. The residence permit mattered most, because without it the applicant may not stay long; the guarantor, our highest student weight, hardly mattered. And a language barrier did not matter at all, since E01 can translate: H4 is not confirmed. One private landlord is not enough to change the weights, so they stay, and we show them openly.</aside>
+</section>
+<section id="iteration">
+<p class="eyebrow">Step 5 · Iteration and refinement</p>
+<h2>Two more versions of the e-mail in two days.</h2>
+<table class="t26 in" style="--i:0">
+<tr class="head"><th style="width:22%"> </th><th style="width:26%">Version 1 · 25 Nov</th><th style="width:26%">Version 2 · 2 Dec</th><th style="width:26%">Version 3 · 3 Dec</th></tr>
+<tr><td>Seen by</td><td>E01 and three testers</td><td>Two testers</td><td>Final version in Flatty</td></tr>
+<tr><td>The model writes</td><td>The whole e-mail</td><td>Greeting, one paragraph, closing</td><td>Only the personal introduction</td></tr>
+<tr><td>Facts come from</td><td>The model, from the prompt</td><td>Fixed sentences and tips the student ticks</td><td>As v2; the move-in date always included</td></tr>
+<tr><td>Checks</td><td>None</td><td>Name, age and country present; one retry; template</td><td>As v2, plus filters for invented feelings and repeats</td></tr>
+</table>
+<p class="note small muted in" style="--i:1">Why: E01 wanted more facts, a tester called version 1 “the nothing juice” (T08), and the model kept adding feelings the student never gave.</p>
+<p class="foot">All three use qwen3:8b at temperature 0.2 (paper, Table 4)</p>
+<div class="pg"></div>
+<aside>About 50 seconds. Step 5: iteration. Simply giving the model all the facts E01 asked for did not work reliably: version 1 already dropped facts, and in development a residence permit made the model invent how long the applicant had lived in Switzerland. So version 2 focused the model on one paragraph about the student, and Flatty added the other facts as fixed sentences, with a check that name, age and country are there, a retry, and a template as fallback. The tone became warmer: a tester called version 1 "the nothing juice". Version 3 went one step further: the model writes only the personal introduction, two or three sentences, and filters remove invented feelings, repeats and formatting.</aside>
+</section>
+<section id="email" class="alt">
+<p class="eyebrow">Step 5 · The final e-mail, version 3</p>
+<h2>The model writes; rules add the facts.</h2>
+<div class="cols" style="margin-top:40px">
+<div class="mail in" style="--i:0">
+<p class="part">Hello,<br>I’m really interested in the room in Länggasse.</p>
+<p class="part model">I’m Lena, 22, and from Belgium, and I study at the Bern University of Applied Sciences (BFH). I enjoy cooking for my friends and spend most weekends hiking.</p>
+<p class="part">I’ve also lived in a shared flat before, so I know how living together works and I’m happy to do my part.</p>
+<p class="part">I’m looking for a place from 1 February 2027 until 30 June 2027. I also don’t smoke or have any pets, and I’d love to come by for a viewing in person whenever it suits you.</p>
+<p class="part">I’m glad to send you any documents you might need, and I’d be happy to hear from you soon.<br>Kind regards, Lena</p>
+</div>
+<div class="legend in" style="--i:1">
+<div class="key"><div class="swatch model"></div><div class="col" style="flex:1"><h3>Language model (qwen3:8b)</h3><p class="small muted">Two or three sentences about the student, in a warm, natural tone. Gets only the student’s own facts.</p></div></div>
+<div class="key"><div class="swatch"></div><div class="col" style="flex:1"><h3>Flatty’s rules</h3><p class="small muted">Ready-made sentences in English and German, added with one click: only what the student ticks as true.</p></div></div>
+<p class="strong coraltext">No tester found anything wrong or made up in Flatty’s e-mails.</p>
+</div>
+</div>
+<p class="foot">Example from the paper (Table A1): a made-up student, qwen3:8b, 3 December 2026</p>
+<div class="pg"></div>
+<aside>About 50 seconds. This is a real version 3 e-mail, for a made-up student, Lena. The pink part with the coral bar is the only text the language model wrote: two sentences about the student, warm and natural, which no template can write. Everything with a yellow bar is Flatty's rules: ready-made sentences in English and German that the student adds with one click, such as non-smoker, no pets, coming to the viewing in person, or having lived in a shared flat. The student ticks only what is true, so the e-mail now says everything E01 asked for, and the model cannot invent any of it. Contact details never reach the model. In the user test, no tester found anything wrong or made up.</aside>
+</section>
+<section id="usertest">
+<p class="eyebrow">Step 4 · User test with five students</p>
+<h2>Students found Flatty useful and easy to use.</h2>
+<div class="tiles">
+<div class="tile in" style="--i:0"><p class="tilenum">85</p><p class="small muted">SUS score (average: 68)</p></div>
+<div class="tile in" style="--i:1"><p class="tilenum">4.6 / 5</p><p class="small muted">Perceived usefulness</p></div>
+<div class="tile in" style="--i:2"><p class="tilenum">4.5 / 5</p><p class="small muted">Perceived ease of use</p></div>
+<div class="tile in" style="--i:3"><p class="tilenum">4 of 4</p><p class="small muted">would use Flatty when looking for a flat</p></div>
+</div>
+<div class="cols" style="margin-top:48px; gap:72px">
+<div class="col in" style="width:860px; --i:4">
+<p class="quote">“If I’m going to apply, this will save me so much time, so much time.”</p>
+<p class="who">T09</p>
+<p class="quote" style="margin-top:28px">“The problem doesn’t rely in you finding the flat, but you getting the flat.”</p>
+<p class="who">T08, the most critical tester</p>
+</div>
+<div class="col in" style="flex:1; --i:5">
+<div class="fact"><p class="small"><b>H3 confirmed:</b> both means above 4.</p></div>
+<div class="fact"><p class="small"><b>H2 not testable as planned:</b> all testers saw the facts. Those who understood the reasons trusted the estimate more.</p></div>
+<div class="fact"><p class="small"><b>E-mail:</b> none of the three testers who rated it found anything wrong or made up.</p></div>
+</div>
+</div>
+<p class="foot">Five video calls, 14 to 57 min, think-aloud; four answered the questionnaire in the call</p>
+<div class="pg"></div>
+<aside>About 45 seconds. Step 4 for the whole prototype: five of the interviewed students tested the online version in video calls, thinking aloud through five tasks: set up the profile, find two flats worth applying to, explain the reply estimate, find a listing with warning signs, and draft an e-mail. All five set up a profile and found flats; all five got an e-mail draft. On the questionnaire: SUS 85, well above the average of 68; usefulness 4.6 and ease of use 4.5 of 5; all four who answered in the session would use Flatty. So H3 is confirmed. H2 could not be tested as planned, because all five testers were in the group that sees the facts; but those who understood the reasons trusted the estimate more, and the one who saw unexplained percentages trusted it less. One tester was critical: the hard part is getting the flat, not finding it, which is exactly why the reply estimate and the e-mail matter most.</aside>
+</section>
+<section id="changes" class="alt">
+<p class="eyebrow">Step 5 · 14 problems found, 14 changes made</p>
+<h2>Every test session changed Flatty.</h2>
+<table class="t24 in" style="--i:0; margin-top:48px">
+<tr class="head"><th style="width:44%">Problem found</th><th style="width:14%">Tester</th><th style="width:42%">Change</th></tr>
+<tr><td>The draft could not be edited; unclear how to send it</td><td>T06</td><td>Editable draft; Apply copies it and opens the listing</td></tr>
+<tr><td>Percent shares behind the estimate not understood</td><td>T06</td><td>Top three reasons for and against, marked + and −</td></tr>
+<tr><td>The e-mail was too general: “the nothing juice”</td><td>T08</td><td>Tips to tick, a self-description, a warmer tone</td></tr>
+<tr><td>The English summary of the listing was unclear</td><td>T08, T11</td><td>Full description, translated by a neural model</td></tr>
+<tr><td>German version of the e-mail hard to find</td><td>T11, T12</td><td>Language switch right above the draft</td></tr>
+<tr><td>No data-protection notice</td><td>T08</td><td>“How Flatty uses your data” and a consent tick</td></tr>
+<tr><td>The back button reset the search</td><td>T06, T08, T11</td><td>Going back keeps the results and filters</td></tr>
+<tr><td>No map of the listing</td><td>T11, T12</td><td>A map on the listing page</td></tr>
+</table>
+<p class="foot">All 14 problems and changes: paper, Table F2</p>
+<div class="pg"></div>
+<aside>About 30 seconds. The user test was also step 5 for the app: Flatty changed after almost every session. Fourteen problems led to fourteen changes; here are eight. The most important ones: the draft became editable and Apply now copies it and opens the original listing; the percentages behind the estimate became the top three reasons for and against; the e-mail got tips to tick and a warmer tone; the unclear AI summary was replaced by the full description, translated by a neural model; and a data-protection notice with a consent tick was added.</aside>
+</section>
+<section id="solution">
+<p class="eyebrow">Step 6 · Prototype deployment: the final solution</p>
+<h2>One list, sorted by who is likely to reply.</h2>
+<div class="cols" style="gap:48px; margin-top:48px">
+<img class="shot in" src="images/results.png" alt="Flatty's results page: filters for room or studio, CHF 400 to 1,100 and February to June 2027; 197 matching listings sorted by best reply chance, each with a Reply likely tag, a scam risk, the commute to BFH Business and the rent; a map of the Bern region with the listings" style="width:1100px; height:473px; --i:0">
+<div class="col" style="flex:1">
+<div class="fact in" style="--i:1"><p class="midnum coraltext">≈ 820</p><p class="small muted">listings from 3 sources that allow it, refreshed daily</p></div>
+<div class="fact in" style="--i:2"><p class="midnum coraltext">16</p><p class="small muted">factors behind each reply estimate, plus a scam risk</p></div>
+<div class="fact in" style="--i:3"><p class="midnum coraltext">1 click</p><p class="small muted">from a listing to a draft e-mail in the listing’s language and English</p></div>
+</div>
+</div>
+<p class="foot">Local prototype, 3 December 2026; test profile of a made-up student</p>
+<div class="pg"></div>
+<aside>About 40 seconds, or switch to a live demo here (about 2 minutes: profile, results, a listing, Apply). The student sets up a short profile: languages, budget, where they study, their Swiss facts and dates. Flatty then shows about 820 listings from the three sources that allow it, filtered and sorted by the chance that the landlord replies. Each card shows the reply level, the scam risk, the commute and the rent, with titles translated into English, and a map. A listing page explains the estimate, and one click on Apply drafts the e-mail in the listing's language with an English version, copies it and opens the original listing.</aside>
+</section>
+<section id="listing" class="alt">
+<p class="eyebrow">Step 6 · One listing in Flatty</p>
+<h2>Reasons, not just a label.</h2>
+<div class="cols" style="gap:48px; margin-top:40px">
+<div class="col in" style="width:808px; --i:0">
+<img class="shot" src="images/reply.png" alt="Reply card: Will the landlord reply? Likely, 85 percent. Why you're likely to hear back: student-friendly, private landlord, temporary stay, each marked plus. Link: How Flatty estimates this" style="width:808px; height:500px">
+<p class="small muted" style="margin-top:16px"><b>Reply likelihood:</b> a logistic model over 16 yes/no factors. The top three reasons for and against, marked + and −.</p>
+</div>
+<div class="col in" style="width:808px; --i:1">
+<img class="shot" src="images/risk.png" alt="Scam risk card: 4 percent, low risk. No strong warning signs, but a few points to check. Raises the risk: private landlord. Lowers the risk: detailed description, 12 photos" style="width:808px; height:500px">
+<p class="small muted" style="margin-top:16px"><b>Scam risk:</b> red-flag phrases from Swiss police and consumer warnings plus signals of the listing. It warns; it never hides a listing on its own.</p>
+</div>
+</div>
+<div class="pg"></div>
+<aside>About 40 seconds. On a listing, Flatty explains itself. Left: the reply likelihood, here 85 percent, likely, with the reasons: the listing mentions students, it's a private landlord, and it's a temporary stay. The weights are our own assumptions, and the page says so and links to every factor. Right: the scam risk, built from red-flag phrases from Swiss police and consumer warnings, such as asking for a deposit before a viewing, plus signals of the listing like a rent far below similar listings, copied text or missing photos. It only warns; the student decides. This follows the design guideline that an AI system should make clear why it did what it did.</aside>
+</section>
+<section id="genai">
+<p class="eyebrow">Step 6 · Where Flatty uses generative AI</p>
+<h2>Generative AI for free text, rules for facts.</h2>
+<div class="cols" style="gap:32px; margin-top:48px">
+<div class="pane ai in" style="--i:0">
+<p class="eyebrow">Generative AI</p>
+<div class="item" style="margin-top:16px"><h3>Application e-mail</h3><p class="small muted">qwen3:8b writes the personal introduction</p></div>
+<div class="item"><h3>Landlord’s wishes</h3><p class="small muted">read from the description, each confirmed by a second prompt</p></div>
+<div class="item"><h3>Titles and descriptions</h3><p class="small muted">titles translated by the model, descriptions by a neural translation model</p></div>
+</div>
+<div class="pane in" style="--i:1">
+<p class="eyebrow">Rules you can read</p>
+<div class="item" style="margin-top:16px"><h3>Reply likelihood</h3><p class="small muted">16 factors with fixed weights; the top three reasons are shown</p></div>
+<div class="item"><h3>Scam risk</h3><p class="small muted">replaced a text classifier that changed 1 of 813 listings and could not say why</p></div>
+<div class="item"><h3>Facts in the e-mail</h3><p class="small muted">ready-made sentences that the student ticks</p></div>
+</div>
+</div>
+<p class="note small in" style="--i:2"><b>All AI runs locally:</b> qwen3:8b through Ollama and a neural translation model. No listing or student data goes to a cloud AI service.</p>
+<div class="pg"></div>
+<aside>About 45 seconds. Across the cycle, we sharpened where Flatty uses generative AI. The language model does what it does best: writing, reading and translating free text. It writes the personal introduction of the e-mail, reads the landlord's wishes from the description, for example "no students" or "German speakers only", which are the strongest factors in the reply model, and translates titles. Anything that must be exact uses rules the student can read: the reply likelihood, the scam risk, and the facts in the e-mail. We even replaced a trained text classifier in the scam score with rules, because it changed the risk of only 1 of 813 listings and could not explain itself. All of it runs locally, so no listing or student data goes to a cloud AI service.</aside>
+</section>
+<section id="responsible" class="alt">
+<p class="eyebrow">Step 6 · Built responsibly</p>
+<h2>Only where the sites allow it.</h2>
+<div class="cards3">
+<div class="icard in" style="--i:0"><svg class="icardicon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg><h3>Legal sources</h3><p class="small muted">robots.txt and terms checked for ten sites. Three enabled: Flatfox, the Uni Bern housing board and studentlodge.ch. Bot protection is never worked around.</p></div>
+<div class="icard in" style="--i:1"><svg class="icardicon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><h3>Chrome extension</h3><p class="small muted">Flatty’s checks on a listing the student has open on Flatfox, Homegate, ImmoScout24 or WG-Zimmer. It works only after a click, on that one listing. On the last three it sends only the text the student checked, never the link.</p></div>
+<div class="icard in" style="--i:2"><svg class="icardicon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><h3>Privacy</h3><p class="small muted">Landlords’ contact details are not stored, listings are deleted 14 days after they were last seen, the model runs locally, and all interviews are anonymised.</p></div>
+</div>
+<p class="foot">Team assessment, not legal advice (paper, Appendix G)</p>
+<div class="pg"></div>
+<aside>About 35 seconds. We checked robots.txt and the terms of ten listing sites. Flatty collects only from the three whose terms allow it, and never works around bot protection. Homegate, ImmoScout24 and WG-Zimmer forbid automated reading, so we built a Chrome extension: on the listing a student has open, after a click, it reads that one page, shows the student what will be sent, and sends only that text, never the link. A Flatfox listing is sent as its link and read from Flatfox's public API. Flatty never opens those sites itself. Landlords' contact details are not stored, old listings are deleted, the language model runs on our own computer, and all interview data is anonymised.</aside>
+</section>
+<section id="verdict">
+<p class="eyebrow">Results</p>
+<h2>What we confirmed, and what we changed.</h2>
+<table class="t24 in" style="--i:0; margin-top:48px">
+<tr class="head"><th style="width:25%">Hypothesis</th><th style="width:43%">Result</th><th style="width:32%">What follows</th></tr>
+<tr><td>H1 · Better e-mail than a chatbot</td><td>Not reached by version 1: E01 chose the chatbot 10 of 10, but every chatbot e-mail invented facts</td><td>Version 3: the model writes the person, rules add the facts</td></tr>
+<tr><td>H2 · Facts behind the estimate raise trust</td><td>Not testable as planned: all testers saw the facts; those who understood the reasons trusted more</td><td>Top three reasons instead of percentages</td></tr>
+<tr><td>H3 · Useful and easy to use</td><td>Confirmed: usefulness 4.6, ease of use 4.5 of 5; SUS 85</td><td>All four testers would use Flatty</td></tr>
+<tr><td>H4 · Language barrier lowers replies</td><td>Not confirmed: not important to E01, who can translate</td><td>Still write in the listing’s language: it shows effort</td></tr>
+</table>
+<div class="pg"></div>
+<aside>About 50 seconds. To sum up the four hypotheses. H1 was not reached by version 1: the expert preferred the chatbot's longer e-mails in all ten pairs, but every chatbot e-mail invented facts. The comparison did what step 2 is for: it showed what a good first e-mail needs, and version 3 is built to be honest like Flatty's and complete like the chatbot's. H2 could not be tested as planned, but the answers point in its direction, which is why the page now shows reasons instead of percentages. H3 is confirmed. H4 is not: a language barrier didn't matter to our expert, but an e-mail in the listing's language still shows effort, and Flatty writes it for students who don't speak the language.</aside>
+</section>
+<section id="answer" class="dark">
+<p class="eyebrow">Answer to the research question</p>
+<h2 style="width:1600px">Generative AI helps most where it writes, reads and translates free text, together with rules that keep the facts exact.</h2>
+<div class="cols" style="margin-top:56px">
+<div class="col in" style="flex:1; --i:0">
+<p class="eyebrow">What we learned</p>
+<ul class="list">
+<li>With a small local model, instructions alone did not hold: fixed sentences, checks and filters made the facts reliable</li>
+<li>Comparing pairs blind is a simple way to use a busy expert’s knowledge</li>
+<li>Show the factors openly, so users can judge the advice instead of trusting a label</li>
+<li>Write in the landlord’s language, with a translation for the student</li>
+</ul>
+</div>
+<div class="col in" style="flex:1; --i:1">
+<p class="eyebrow">Limitations</p>
+<ul class="list">
+<li>9 students, 1 expert, 5 testers: the results are descriptive</li>
+<li>The reply model’s weights are our own assumptions</li>
+<li>The scam risk is not tested on real scams</li>
+<li>A small local model follows instructions less reliably</li>
+</ul>
+</div>
+</div>
+<div class="pg"></div>
+<aside>About 40 seconds. Our answer to the research question: generative AI helps international students most where it writes, reads and translates free text: the personal part of the e-mail, the landlord's wishes, the translations. It works best together with explainable rules that keep the facts, the reply estimate and the scam warnings exact. What we learned: with a small local model, instructions alone did not hold, and moving the facts into fixed sentences, checks and filters made them reliable. Comparing pairs blind got us a busy expert's knowledge quickly. Showing the factors openly lets students judge the advice. And writing in the landlord's language, with a translation, helps both sides. Our limits: a small, similar sample, one expert, our own weights, and a scam score not tested on real scams. If asked what would come next: the paper names a blind comparison of version 3, judged by agencies, property managers and more landlords, and a test with more students (Section 7.3).</aside>
+</section>
+<section id="thanks" class="full">
+<div class="brandrow"><div class="mark"><svg class="markicon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></div><p class="brand">Flatty</p></div>
+<div class="spacer"></div>
+<h1 class="in" style="--i:0">Thank you.</h1>
+<h2 class="in coraltext" style="--i:1; margin-top:24px">Questions?</h2>
+<div class="spacer"></div>
+<p class="team">Karlis Kalnakarklis · David Matijevic Goodman · Bozhidar Chobanov · Mahircan Alkan</p>
+<p class="small muted">Paper, code, prompts and anonymised data are in the submitted ZIP file.</p>
+<aside>Thank the jury and open for questions. Likely questions to prepare: Why a local model instead of a cloud model? (privacy, no student data to a cloud service; the cost is less reliable instruction-following, which the rules make up for.) Why only one expert? (a real estate agent was planned but could not be interviewed in time; the paper names a wider range of experts as future work.) How do you know the reply weights are right? (we don't yet: they are assumptions, shown openly, to be checked against real replies.) Is the extension legal? (it only does what the student could do by copying the text of one listing, after a click, and stores nothing.)</aside>
+</section>
+
+<script>function fit(){var z=Math.min(1,(innerWidth-32)/1920);document.querySelectorAll('body>section').forEach(function(s){s.style.zoom=z})}addEventListener('resize',fit);addEventListener('beforeprint',function(){document.querySelectorAll('body>section').forEach(function(s){s.style.zoom=1})});addEventListener('afterprint',fit);fit();</script>
+</body></html>
